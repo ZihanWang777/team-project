@@ -1,4 +1,86 @@
 package view;
 
-public class SaveDiagramView {
+import interface_adapter.save_diagram.SaveDiagramController;
+
+import javax.swing.*;
+import java.awt.*;
+import java.io.File;
+
+public class SaveDiagramView extends JPanel {
+
+    private final SaveDiagramController controller;
+    private String latexCode = "";
+
+    public SaveDiagramView(SaveDiagramController controller) {
+        this.controller = controller;
+
+        setLayout(new FlowLayout());
+
+        JButton saveButton = new JButton("Save Diagram");
+        add(saveButton);
+
+        saveButton.addActionListener(e -> saveDiagram());
+    }
+
+    public void setLatexCode(String latexCode) {
+        this.latexCode = latexCode;
+    }
+
+    private void saveDiagram() {
+        if (latexCode == null || latexCode.isBlank()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No diagram to save!"
+            );
+            return;
+        }
+
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setSelectedFile(new File("diagram.tex"));
+
+        int result = fileChooser.showSaveDialog(this);
+
+        if (result == JFileChooser.APPROVE_OPTION) {
+            File selectedFile = fileChooser.getSelectedFile();
+
+            String path = selectedFile.getAbsolutePath();
+
+            if (!path.toLowerCase().endsWith(".tex")) {
+                path += ".tex";
+            }
+
+            File destination = new File(path);
+
+            if (destination.exists()) {
+                int confirm = JOptionPane.showConfirmDialog(
+                        this,
+                        "Overwrite existing file?",
+                        "Confirm Save",
+                        JOptionPane.YES_NO_OPTION
+                );
+
+                if (confirm != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+
+            try {
+                controller.execute(latexCode, path);
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Diagram saved successfully!"
+                );
+            }
+            catch (IllegalArgumentException |
+                   IllegalStateException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        ex.getMessage(),
+                        "Save Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }
+        }
+    }
 }
