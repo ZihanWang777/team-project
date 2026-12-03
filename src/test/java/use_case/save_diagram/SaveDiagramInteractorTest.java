@@ -2,6 +2,8 @@ package use_case.save_diagram;
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class SaveDiagramInteractorTest {
 
@@ -23,6 +25,23 @@ public class SaveDiagramInteractorTest {
 
         assertEquals(latexCode, gateway.savedCode);
         assertEquals(path, gateway.savedPath);
+    }
+
+    @Test
+    void testEmptyLatexCode() {
+
+        FakeFileGateway gateway = new FakeFileGateway();
+
+        SaveDiagramInteractor interactor =
+                new SaveDiagramInteractor(gateway);
+
+        SaveDiagramInputData input =
+                new SaveDiagramInputData("", "diagram.tex");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> interactor.execute(input));
+
+        assertNull(gateway.savedCode);
     }
 
     private static class FakeFileGateway
