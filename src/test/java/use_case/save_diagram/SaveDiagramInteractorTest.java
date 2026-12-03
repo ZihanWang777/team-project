@@ -44,6 +44,28 @@ public class SaveDiagramInteractorTest {
         assertNull(gateway.savedCode);
     }
 
+    @Test
+    void testEmptyDestinationPath() {
+
+        FakeFileGateway gateway = new FakeFileGateway();
+
+        SaveDiagramInteractor interactor =
+                new SaveDiagramInteractor(gateway);
+
+        SaveDiagramInputData input =
+                new SaveDiagramInputData(
+                        "\\draw[red] (0,0) -- (3,2);",
+                        ""
+                );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> interactor.execute(input)
+        );
+
+        assertNull(gateway.savedPath);
+    }
+
     private static class FakeFileGateway
             implements SaveDiagramFileGateway {
 
