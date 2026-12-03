@@ -4,6 +4,10 @@ import data_access.LocalDiagramFileDataAccessObject;
 import interface_adapter.save_diagram.SaveDiagramController;
 import use_case.save_diagram.SaveDiagramInteractor;
 
+import interface_adapter.LaTeXTranslation.LaTeXViewModel;
+import interface_adapter.LaTeXTranslation.LaTeXPresenter;
+import use_case.LaTeXTranslation.LaTeXOutputData;
+
 import javax.swing.*;
 
 public class SaveDiagramDemo {
@@ -12,7 +16,6 @@ public class SaveDiagramDemo {
 
         SwingUtilities.invokeLater(() -> {
 
-            // Connect the Clean Architecture classes
             LocalDiagramFileDataAccessObject dao =
                     new LocalDiagramFileDataAccessObject();
 
@@ -22,18 +25,25 @@ public class SaveDiagramDemo {
             SaveDiagramController controller =
                     new SaveDiagramController(interactor);
 
-            // Create the Save View
             SaveDiagramView saveView =
                     new SaveDiagramView(controller);
 
-            // Example TikZ code for testing
-            saveView.setLatexCode(
-                    "\\begin{tikzpicture}\n"
-                            + "\\draw[red, ->] (0,0) -- (3,2);\n"
-                            + "\\end{tikzpicture}\n"
+            LaTeXViewModel viewModel =
+                    new LaTeXViewModel();
+
+            saveView.connectToLaTeXViewModel(viewModel);
+
+            LaTeXPresenter presenter =
+                    new LaTeXPresenter(viewModel);
+
+            presenter.prepareSuccessView(
+                    new LaTeXOutputData(
+                            "\\begin{tikzpicture}\n"
+                                    + "\\draw[blue, ->] (0,0) -- (4,3);\n"
+                                    + "\\end{tikzpicture}\n"
+                    )
             );
 
-            // Create the window
             JFrame frame = new JFrame("TikZ Save Demo");
 
             frame.setDefaultCloseOperation(
