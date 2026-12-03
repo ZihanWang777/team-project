@@ -1,6 +1,7 @@
 package view;
 
 import interface_adapter.save_diagram.SaveDiagramController;
+import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -25,6 +26,17 @@ public class SaveDiagramView extends JPanel {
     public void setLatexCode(String latexCode) {
         this.latexCode = latexCode;
     }
+
+
+    public void connectToLaTeXViewModel(LaTeXViewModel viewModel) {
+
+        setLatexCode(viewModel.getState().getLatexCode());
+
+        viewModel.addListeners(() -> {
+            setLatexCode(viewModel.getState().getLatexCode());
+        });
+    }
+
 
     private void saveDiagram() {
         if (latexCode == null || latexCode.isBlank()) {
