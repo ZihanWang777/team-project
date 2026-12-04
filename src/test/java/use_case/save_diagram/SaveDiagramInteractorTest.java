@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.io.IOException;
+
 public class SaveDiagramInteractorTest {
 
     @Test
@@ -64,6 +66,37 @@ public class SaveDiagramInteractorTest {
         );
 
         assertNull(gateway.savedPath);
+    }
+
+    @Test
+    void testFileSavingFailure() {
+
+        // Create a gateway that always fails
+        SaveDiagramFileGateway failingGateway =
+                new SaveDiagramFileGateway() {
+
+                    @Override
+                    public void save(String latexCode,
+                                     String destinationPath)
+                            throws IOException {
+
+                        throw new IOException("Disk write failed");
+                    }
+                };
+
+        SaveDiagramInteractor interactor =
+                new SaveDiagramInteractor(failingGateway);
+
+        SaveDiagramInputData input =
+                new SaveDiagramInputData(
+                        "\\draw[red] (0,0) -- (3,2);",
+                        "diagram.tex"
+                );
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> interactor.execute(input)
+        );
     }
 
     private static class FakeFileGateway
