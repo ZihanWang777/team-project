@@ -1,5 +1,10 @@
 package app;
 
+import data_access.LocalDiagramFileDataAccessObject;
+import use_case.save_diagram.SaveDiagramInteractor;
+import interface_adapter.save_diagram.SaveDiagramController;
+import interface_adapter.LaTeXTranslation.LaTeXViewModel;
+import view.SaveDiagramView;
 import data_access.FileUserDataAccessObject;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -116,6 +121,28 @@ public class AppBuilder {
      * Adds the Logout Use Case to the application.
      * @return this builder
      */
+
+    public AppBuilder addSaveDiagramUseCase() {
+        LocalDiagramFileDataAccessObject dao =
+                new LocalDiagramFileDataAccessObject();
+
+        SaveDiagramInteractor interactor =
+                new SaveDiagramInteractor(dao);
+
+        SaveDiagramController controller =
+                new SaveDiagramController(interactor);
+
+        SaveDiagramView saveView =
+                new SaveDiagramView(controller);
+
+        LaTeXViewModel latexViewModel = new LaTeXViewModel();
+        saveView.connectToLaTeXViewModel(latexViewModel);
+
+        cardPanel.add(saveView, "saveDiagram");
+
+        return this;
+    }
+
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel,
                 loggedInViewModel, loginViewModel);
