@@ -140,6 +140,11 @@ public class AppBuilder {
 
         cardPanel.add(saveView, "saveDiagram");
 
+        loggedInView.setOpenSaveDiagramAction(() -> {
+            viewManagerModel.setState("saveDiagram");
+            viewManagerModel.notifyViewChanged();
+        });
+
         return this;
     }
 
