@@ -1,5 +1,6 @@
 package view;
 
+import java.awt.datatransfer.StringSelection;
 import interface_adapter.save_diagram.SaveDiagramController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 
@@ -21,6 +22,10 @@ public class SaveDiagramView extends JPanel {
         add(saveButton);
 
         saveButton.addActionListener(e -> saveDiagram());
+
+        JButton copyButton = new JButton("Copy TikZ Code");
+        add(copyButton);
+        copyButton.addActionListener(e -> copyDiagram());
     }
 
     public void setLatexCode(String latexCode) {
@@ -93,6 +98,29 @@ public class SaveDiagramView extends JPanel {
                         JOptionPane.ERROR_MESSAGE
                 );
             }
+        }
+    }
+
+    private void copyDiagram() {
+        if (latexCode == null || latexCode.isBlank()) {
+            JOptionPane.showMessageDialog(this, "No diagram to copy!");
+            return;
+        }
+
+        try {
+            StringSelection selection = new StringSelection(latexCode);
+
+            Toolkit.getDefaultToolkit()
+                    .getSystemClipboard()
+                    .setContents(selection, null);
+
+            JOptionPane.showMessageDialog(
+                    this, "TikZ code copied to clipboard!"
+            );
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(
+                    this, "Clipboard is currently unavailable."
+            );
         }
     }
 }
