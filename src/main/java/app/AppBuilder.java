@@ -40,6 +40,7 @@ import javax.swing.*;
 import java.awt.*;
 
 public class AppBuilder {
+    private final LaTeXViewModel latexViewModel = new LaTeXViewModel();
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
     final UserFactory userFactory = new UserFactory();
@@ -135,7 +136,6 @@ public class AppBuilder {
         SaveDiagramView saveView =
                 new SaveDiagramView(controller);
 
-        LaTeXViewModel latexViewModel = new LaTeXViewModel();
         saveView.connectToLaTeXViewModel(latexViewModel);
 
         cardPanel.add(saveView, "saveDiagram");
