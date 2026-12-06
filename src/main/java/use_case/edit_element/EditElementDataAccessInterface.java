@@ -6,6 +6,7 @@ import entity.TargetEntity;
 public interface EditElementDataAccessInterface {
     TargetEntity getElement(int index);
     List<TargetEntity> getAllElements();
-    void delete(int index);
+    void delete (int index);
+    void replace (int index, TargetEntity newShape);
 
 }
