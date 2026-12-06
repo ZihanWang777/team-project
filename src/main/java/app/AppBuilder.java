@@ -6,8 +6,12 @@ import interface_adapter.save_diagram.SaveDiagramController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import view.SaveDiagramView;
 import data_access.FileUserDataAccessObject;
+import data_access.InMemoryShapeDataAccessObject;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.edit_element.EditElementController;
+import interface_adapter.edit_element.EditElementPresenter;
+import interface_adapter.edit_element.EditElementViewModel;
 import interface_adapter.logged_in.ChangePasswordController;
 import interface_adapter.logged_in.ChangePasswordPresenter;
 import interface_adapter.logged_in.LoggedInViewModel;
@@ -22,6 +26,9 @@ import interface_adapter.signup.SignupViewModel;
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
 import use_case.change_password.ChangePasswordOutputBoundary;
+import use_case.edit_element.EditElementInputBoundary;
+import use_case.edit_element.EditElementInteractor;
+import use_case.edit_element.EditElementOutputBoundary;
 import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
@@ -52,6 +59,7 @@ public class AppBuilder {
 
     // DAO version using local file storage
     final FileUserDataAccessObject userDataAccessObject = new FileUserDataAccessObject("users.csv", userFactory);
+    final InMemoryShapeDataAccessObject shapeDataAccessObject = new InMemoryShapeDataAccessObject();
 
     private SignupView signupView;
     private SignupViewModel signupViewModel;
@@ -59,6 +67,7 @@ public class AppBuilder {
     private LoggedInViewModel loggedInViewModel;
     private LoggedInView loggedInView;
     private LoginView loginView;
+    private EditElementViewModel editElementViewModel;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -104,6 +113,14 @@ public class AppBuilder {
 
         LoginController loginController = new LoginController(loginInteractor);
         loginView.setLoginController(loginController);
+        return this;
+    }
+
+    public AppBuilder addEditElementUseCase() {
+        editElementViewModel = new EditElementViewModel();
+        final EditElementOutputBoundary editElementOutputBoundary = new EditElementPresenter(editElementViewModel);
+        final EditElementInputBoundary editElementInteractor = new EditElementInteractor(shapeDataAccessObject, editElementOutputBoundary);
+        EditElementController editElementController = new EditElementController(editElementInteractor);
         return this;
     }
 
