@@ -2,6 +2,8 @@ package use_case.make_diagram;
 
 import entity.TargetEntity;
 import use_case.LaTeXTranslation.LaTeXOutputData;
+
+import java.util.ArrayList;
 import java.util.List;
 
 import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.convert;
@@ -26,8 +28,11 @@ public class MakeDiagramInteractor implements MakeDiagramInputBoundary {
 
     @Override
     public void execute(List<TargetEntity> entities) {
+        List<String> tikzCode = new ArrayList<>();
         for (TargetEntity entity : entities) {
-            this.execute(entity);
+            tikzCode.add(convert(entity).getLatexCode());
         }
+        latexFile.append(tikzCode);
+        diagramPresenter.prepareDiagramRefresh(latexFile);
     }
 }

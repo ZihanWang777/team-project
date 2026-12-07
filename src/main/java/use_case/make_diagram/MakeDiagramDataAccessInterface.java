@@ -1,5 +1,7 @@
 package use_case.make_diagram;
 
+import java.util.List;
+
 public interface MakeDiagramDataAccessInterface {
 
     /**
@@ -7,4 +9,6 @@ public interface MakeDiagramDataAccessInterface {
      * @param tikzCode a single line of TikZ code, formatted as a String
      */
     void append(String tikzCode);
+
+    void append(List<String> tikzCode);
 }
