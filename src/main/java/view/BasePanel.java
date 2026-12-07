@@ -48,4 +48,10 @@ public class BasePanel extends JFrame {
         setSize(1000, 650);
         setLocationRelativeTo(null);
     }
+
+    public void setSaveControls(JPanel saveControls) {
+        add(saveControls, BorderLayout.NORTH);
+        revalidate();
+        repaint();
+    }
 }
