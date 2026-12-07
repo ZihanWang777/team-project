@@ -6,6 +6,7 @@ import entity.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.*;
 
 public class LaTeXInteractor implements LaTeXInputBoundary{
     private final LaTeXOutputBoundary presenter;
@@ -33,9 +34,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         try {
             FunctionEntity f = new FunctionEntity(fi.getName(), fi.getSolid(), fi.getColor(), fi.getFunction(),
                     fi.getXMin(), fi.getXMax());
-            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
-                    styleCode(f.getStyle().getSolid(), f.getStyle().getLineColor(), null) +
-                    functionOptions(f) + "]" + functionTranslate(f) + ";");
+            LaTeXOutputData code = convert(f);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -53,9 +52,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             }
             StraightShapeEntity s = new StraightShapeEntity(si.getName(), si.getSolid(), si.getColor(),
                     si.getFillColor(), cps);
-            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
-                    styleCode(s.getStyle().getSolid(), s.getStyle().getLineColor(), s.getStyle().getFillColor()) +
-                    "]" + " " + straightShapeTranslate(s));
+            LaTeXOutputData code = convert(s);
             presenter.prepareSuccessView(code);
         } catch (IllegalArgumentException e) {
             presenter.prepareFailView(e.getMessage());
@@ -70,9 +67,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             CurveShapeEntity c = new CurveShapeEntity(ci.getName(), ci.getSolid(), ci.getColor(),
                     ci.getFillColor(), cp, Double.parseDouble(ci.getXRadius()),
                     Double.parseDouble(ci.getYRadius()), Double.parseDouble(ci.getDegree()));
-            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
-                    styleCode(c.getStyle().getSolid(), c.getStyle().getLineColor(), c.getStyle().getFillColor()) +
-                    "]" + " " + curveShapeTranslate(c));
+            LaTeXOutputData code = convert(c);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -95,9 +90,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
                 mps.add(cp);
             }
             LineEntity l = new LineEntity(li.getName(), li.getSolid(), li.getColor(), eps, mps);
-            LaTeXOutputData code = new LaTeXOutputData("\\draw[" +
-                    styleCode(l.getStyle().getSolid(), l.getStyle().getLineColor(), l.getStyle().getFillColor()) +
-                    "]" + " " + lineTranslate(l));
+            LaTeXOutputData code = convert(l);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -107,12 +100,12 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
 
 
     //helper for styleCode, translate rgb data into code string
-    private String tikzColor(RGBColor c) {
+    static String tikzColor(RGBColor c) {
         return "{rgb,255:red," + c.getRed() + ";green," + c.getGreen() + ";blue," + c.getBlue() + "}";
     }
 
     //helper of all execute, translate Style data into code string
-    private String styleCode(String solid, RGBColor lineColor, RGBColor fillColor) {
+    static String styleCode(String solid, RGBColor lineColor, RGBColor fillColor) {
         String result = "color=" + tikzColor(lineColor);
         if (fillColor != null) {
             result = result + ", fill=" + tikzColor(fillColor);
@@ -122,7 +115,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
     }
 
     //Second part of forming LaTeX from FE, translate general part of FE
-    private String functionOptions(FunctionEntity f) {
+    static String functionOptions(FunctionEntity f) {
         double xMin = f.getXMin();
         double xMax = f.getXMax();
         int samples = Math.max(10, Math.min(1000, (int) Math.ceil(10 * (xMax - xMin))));
@@ -130,11 +123,11 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
     }
 
     //third part of forming LaTeX from FE, translate function part of FE
-    private String functionTranslate(FunctionEntity f) {
+    static String functionTranslate(FunctionEntity f) {
         return "plot ({\\x}, {" + translate(FunctionEntity.modify(f.getFunction())) + "})";
     }
 
-    private StringBuilder translate(ArrayList<String> tokenFunction) {
+    static StringBuilder translate(ArrayList<String> tokenFunction) {
         StringBuilder result = new StringBuilder();
         Set<String> trig = Set.of("sin", "cos", "tan", "csc", "sec", "cot");
         Set<String> revTrig = Set.of("arcsin", "arccos", "arctan", "arccsc", "arcsec", "arccot");
@@ -217,7 +210,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         return result;
     }
 
-    private String straightShapeTranslate(StraightShapeEntity s) {
+    static String straightShapeTranslate(StraightShapeEntity s) {
         String result = "";
         int i = 0;
         while (i < s.getEdges().size()) {
@@ -229,7 +222,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         return result;
     }
 
-    private String curveShapeTranslate(CurveShapeEntity c) {
+    static String curveShapeTranslate(CurveShapeEntity c) {
         String result = "";
         CoordinatePair cp = c.getOrigin();
         result = result + "(" + cp.getXAxis() + "," + cp.getYAxis() + ")" + " ellipse [x radius=" +
@@ -237,7 +230,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         return result;
     }
 
-    private String lineTranslate(LineEntity l) {
+    static String lineTranslate(LineEntity l) {
         String result = "";
         ArrayList<CoordinatePair> eps = l.getEndPoints();
         ArrayList<CoordinatePair> mps = l.getMidPoints();
