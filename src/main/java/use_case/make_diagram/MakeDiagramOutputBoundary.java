@@ -1,5 +1,7 @@
 package use_case.make_diagram;
 
+import java.nio.file.Path;
+
 public interface MakeDiagramOutputBoundary {
-    void prepareDiagramRefresh(MakeDiagramDataAccessInterface latexFile);
+    void prepareDiagramRefresh(Path Preview);
 }
