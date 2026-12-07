@@ -1,6 +1,10 @@
 package use_case.make_diagram;
 
+import entity.TargetEntity;
 import use_case.LaTeXTranslation.LaTeXOutputData;
+import java.util.List;
+
+import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.convert;
 
 public class MakeDiagramInteractor implements MakeDiagramInputBoundary {
     private final MakeDiagramDataAccessInterface latexFile;
@@ -13,8 +17,17 @@ public class MakeDiagramInteractor implements MakeDiagramInputBoundary {
     }
 
     @Override
-    public void execute(LaTeXOutputData tikzCode) {
+    public void execute(TargetEntity entity) {
+        LaTeXOutputData tikzCode = convert(entity);
+
         latexFile.append(tikzCode.getLatexCode());
         diagramPresenter.prepareDiagramRefresh(latexFile);
+    }
+
+    @Override
+    public void execute(List<TargetEntity> entities) {
+        for (TargetEntity entity : entities) {
+            this.execute(entity);
+        }
     }
 }
