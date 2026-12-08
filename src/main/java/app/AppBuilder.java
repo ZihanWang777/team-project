@@ -70,6 +70,7 @@ public class AppBuilder {
     private LoggedInView loggedInView;
     private LoginView loginView;
     private EditElementViewModel editElementViewModel;
+    private EditElementController editElementController;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -120,10 +121,20 @@ public class AppBuilder {
 
     public AppBuilder addEditElementUseCase() {
         editElementViewModel = new EditElementViewModel();
-        final EditElementOutputBoundary editElementOutputBoundary = new EditElementPresenter(editElementViewModel);
-        final EditElementInputBoundary editElementInteractor = new EditElementInteractor(shapeDataAccessObject, editElementOutputBoundary);
-        EditElementController editElementController = new EditElementController(editElementInteractor);
+        final EditElementOutputBoundary editElementOutputBoundary =
+                new EditElementPresenter(editElementViewModel);
+        final EditElementInputBoundary editElementInteractor =
+                new EditElementInteractor(shapeDataAccessObject, editElementOutputBoundary);
+        editElementController = new EditElementController(editElementInteractor);
         return this;
+    }
+
+    public EditElementController getEditElementController() {
+        return editElementController;
+    }
+
+    public EditElementViewModel getEditElementViewModel() {
+        return editElementViewModel;
     }
 
     public AppBuilder addChangePasswordUseCase() {
