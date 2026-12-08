@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.LaTeXTranslation.LaTeXController;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -30,28 +32,67 @@ public class BasePanel extends JFrame {
 
     private final JPanel entitiesBar = new JPanel();
     private final ImagePanel preview = new ImagePanel();
+    private LaTeXController latexController;
+
+    private final JButton createShapeButton =
+            new JButton("Create Shape");
 
     public BasePanel() {
         super("Base Panel");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         entitiesBar.setLayout(new BoxLayout(entitiesBar, BoxLayout.Y_AXIS));
-        JPanel wrapper = new JPanel(new BorderLayout());
-        JScrollPane entitiesBar = new JScrollPane(wrapper,
-                ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS,
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        entitiesBar.setPreferredSize(new Dimension(250,0));
 
-        add(entitiesBar, BorderLayout.WEST);
+// Put the actual shapes list inside a scroll pane
+        JScrollPane scrollPane = new JScrollPane(
+                entitiesBar,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+        );
+
+        scrollPane.setPreferredSize(new Dimension(250, 0));
+
+        add(scrollPane, BorderLayout.WEST);
         add(preview, BorderLayout.CENTER);
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        topPanel.add(createShapeButton);
+
+        add(topPanel, BorderLayout.NORTH);
+
+        createShapeButton.addActionListener(e -> openNewShapeDialog());
 
         setSize(1000, 650);
         setLocationRelativeTo(null);
     }
 
+    private void openNewShapeDialog() {
+        if (latexController == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "LaTeX Controller is not connected.",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
+        NewShapeDialog.show(this);
+    }
+
+
     public void setSaveControls(JPanel saveControls) {
-        add(saveControls, BorderLayout.NORTH);
+        add(saveControls, BorderLayout.SOUTH);
         revalidate();
         repaint();
+    }
+
+    public void addShapeCard(ShapeCardPanel shapeCard) {
+        entitiesBar.add(shapeCard);
+        entitiesBar.revalidate();
+        entitiesBar.repaint();
+    }
+
+    public void setLaTeXController(LaTeXController controller) {
+        this.latexController = controller;
     }
 }

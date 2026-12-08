@@ -24,6 +24,7 @@ import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
+import interface_adapter.LaTeXTranslation.LaTeXController;
 import use_case.change_password.ChangePasswordInputBoundary;
 import use_case.change_password.ChangePasswordInteractor;
 import use_case.change_password.ChangePasswordOutputBoundary;
@@ -43,12 +44,23 @@ import view.LoggedInView;
 import view.LoginView;
 import view.SignupView;
 import view.ViewManager;
+import entity.User;
+import entity.TargetEntity;
+import use_case.LaTeXTranslation.LaTeXTranslationHelpers;
+import use_case.save_diagram.DiagramTikZAssembler;
+import java.util.stream.Collectors;
+
 
 import javax.swing.*;
 import java.awt.*;
+import interface_adapter.LaTeXTranslation.LaTeXPresenter;
+import use_case.LaTeXTranslation.LaTeXInteractor;
+import use_case.LaTeXTranslation.LaTeXInputBoundary;
+import use_case.LaTeXTranslation.LaTeXOutputBoundary;
 
 public class AppBuilder {
     private final LaTeXViewModel latexViewModel = new LaTeXViewModel();
+    private LaTeXInputBoundary latexInteractor;
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
     private SaveDiagramView saveDiagramView;
@@ -71,6 +83,7 @@ public class AppBuilder {
     private LoginView loginView;
     private EditElementViewModel editElementViewModel;
     private EditElementController editElementController;
+    private LaTeXController latexController;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -153,6 +166,16 @@ public class AppBuilder {
      * @return this builder
      */
 
+    public AppBuilder addLaTeXTranslationUseCase() {
+        LaTeXOutputBoundary presenter =
+                new LaTeXPresenter(latexViewModel);
+
+        latexInteractor = new LaTeXInteractor(presenter);
+        latexController = new LaTeXController(latexInteractor);
+
+        return this;
+    }
+
     public AppBuilder addSaveDiagramUseCase() {
         LocalDiagramFileDataAccessObject dao =
                 new LocalDiagramFileDataAccessObject();
@@ -167,13 +190,29 @@ public class AppBuilder {
 
         saveDiagramView.connectToLaTeXViewModel(latexViewModel);
 
-        cardPanel.add(saveDiagramView, "saveDiagram");
-        BasePanel basePanel = new BasePanel();
-        basePanel.setSaveControls(saveDiagramView);
 
-        loggedInView.setOpenSaveDiagramAction(() -> {
-            viewManagerModel.setState("saveDiagram");
-            viewManagerModel.notifyViewChanged();
+        DiagramTikZAssembler assembler = new DiagramTikZAssembler();
+
+        saveDiagramView.setDiagramCodeSupplier(() -> {
+            String username = userDataAccessObject.getCurrentUsername();
+
+            if (username == null) {
+                return "";
+            }
+
+            User currentUser = userDataAccessObject.get(username);
+
+            if (currentUser == null || currentUser.getEntities().isEmpty()) {
+                return "";
+            }
+
+            java.util.List<String> shapeCodes = currentUser.getEntities()
+                    .stream()
+                    .map(LaTeXTranslationHelpers::convert)
+                    .map(output -> output.getLatexCode())
+                    .collect(Collectors.toList());
+
+            return assembler.assemble(shapeCodes);
         });
 
         return this;
@@ -187,7 +226,9 @@ public class AppBuilder {
         }
 
         BasePanel basePanel = new BasePanel();
+
         basePanel.setSaveControls(saveDiagramView);
+        basePanel.setLaTeXController(latexController);
 
         return basePanel;
     }

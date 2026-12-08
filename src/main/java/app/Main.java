@@ -12,8 +12,10 @@ public class Main {
                 .addSignupUseCase()
                 .addLoginUseCase()
                 .addChangePasswordUseCase()
+                .addLaTeXTranslationUseCase()
                 .addSaveDiagramUseCase()
                 .build();
+
 
         application.pack();
         application.setLocationRelativeTo(null);
