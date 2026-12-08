@@ -1,132 +1,101 @@
 package view;
 
-import entity.*;
+import entity.CurveShapeEntity;
+import entity.FunctionEntity;
+import entity.LineEntity;
+import entity.StraightShapeEntity;
+import entity.TargetEntity;
 import interface_adapter.edit_element.EditElementController;
 import interface_adapter.edit_element.EditElementViewModel;
 
 import javax.swing.*;
 import java.awt.*;
 
+/**
+ * One shape in the editor's left list.
+ * A function shows its name and its f(x); any other shape shows its name. Both have an Edit button.
+ */
 public class ShapeCardPanel extends JPanel {
-
-    private final int index;
     private final TargetEntity shape;
+    private final int index;
     private final EditElementController controller;
     private final EditElementViewModel viewModel;
     private final JButton editButton = new JButton("Edit");
-    private final JButton deleteButton = new JButton("Delete");
 
     public ShapeCardPanel(TargetEntity shape, int index,
-                          EditElementController controller, EditElementViewModel viewModel){
+                          EditElementController controller, EditElementViewModel viewModel) {
+        super(new BorderLayout(8, 0));
         this.shape = shape;
         this.index = index;
         this.controller = controller;
         this.viewModel = viewModel;
 
-        // vertical layout + a visible box around the card
-        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Color.GRAY),
                 BorderFactory.createEmptyBorder(6, 8, 6, 8)
         ));
 
-        // labels
-        addStyleLabels(shape);
-        addShapeDetails(shape);
+        // left: the name, and for a function its body
+        JPanel text = new JPanel();
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+        text.setOpaque(false);
 
-        // a row for the two buttons
-        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        buttonRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        buttonRow.add(editButton);
-        buttonRow.add(deleteButton);
-        add(Box.createVerticalStrut(6));
-        add(buttonRow);
+        JLabel name = new JLabel(displayName(shape));
+        name.setFont(name.getFont().deriveFont(Font.BOLD));
+        name.setToolTipText(name.getText());
+        text.add(name);
 
+        if (shape instanceof FunctionEntity) {
+            JLabel body = new JLabel("f(x) = " + ((FunctionEntity) shape).getFunction());
+            body.setToolTipText(body.getText());
+            text.add(Box.createVerticalStrut(2));
+            text.add(body);
+        }
+        add(text, BorderLayout.CENTER);
 
-        // connecting to the controller
+        // right: the Edit button, centred up and down
+        JPanel buttonBox = new JPanel(new GridBagLayout());
+        buttonBox.setOpaque(false);
+        buttonBox.add(editButton);
+        add(buttonBox, BorderLayout.EAST);
+
         editButton.addActionListener(e -> {
             EditShapeDialog dialog = new EditShapeDialog(
                     SwingUtilities.getWindowAncestor(this), controller, viewModel, shape, index);
             dialog.setVisible(true);
         });
 
-        deleteButton.addActionListener(e -> {
-            controller.executeDelete(index);
-        });
-
+        // full width of the list, only as tall as it needs
+        setAlignmentX(Component.LEFT_ALIGNMENT);
+        setMaximumSize(new Dimension(Integer.MAX_VALUE, getPreferredSize().height));
     }
 
     public int getIndex() {
         return index;
     }
 
-    // labels shared by every shape: styles
-    private void addStyleLabels(TargetEntity shape){
-        Style style = shape.getStyle();
-        addLabel("Name: " + style.getName());
-        addLabel("Solid: " + style.getSolid());
-        addLabel("Colour: " + describeColor(style.getLineColor()));
-        if (style.getFillColor() != null) {
-            addLabel("Fill: " + describeColor(style.getFillColor()));
+    /** The shape's name, or "Unnamed curve" (etc.) when it was left blank. */
+    private static String displayName(TargetEntity shape) {
+        String name = shape.getStyle().getName();
+        if (name != null && !name.isBlank()) {
+            return name;
         }
+        return "Unnamed " + typeName(shape).toLowerCase();
     }
 
-    private void addLabel(String text) {
-        JLabel label = new JLabel(text);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
-        add(label);
-    }
-
-    private String describeColor(RGBColor c) {
-        int r = c.getRed();
-        int g = c.getGreen();
-        int b = c.getBlue();
-        if (r >= g && r>= b) {
-            return "Red";
+    private static String typeName(TargetEntity shape) {
+        if (shape instanceof FunctionEntity) {
+            return "Function";
         }
-        else if (g >= r && g >= b) {
-            return "Green";
-        }
-        return "Blue";
-    }
-
-    // Picking the right method for the shape's type
-    private void addShapeDetails(TargetEntity shape){
         if (shape instanceof StraightShapeEntity) {
-            addStraightShapeLabels((StraightShapeEntity) shape);
+            return "Straight shape";
         }
-        else if (shape instanceof CurveShapeEntity) {
-            addCurveShapeLabels((CurveShapeEntity) shape);
+        if (shape instanceof CurveShapeEntity) {
+            return "Curve";
         }
-        else if (shape instanceof LineEntity) {
-            addLineLabels((LineEntity) shape);
+        if (shape instanceof LineEntity) {
+            return "Line";
         }
-        else if (shape instanceof FunctionEntity) {
-            addFunctionLabels((FunctionEntity) shape);
-        }
-    }
-
-    private void addStraightShapeLabels(StraightShapeEntity s) {
-        addLabel("Straight shape");
-        addLabel("Points: " + s.getEdges().size());
-    }
-
-    private void addCurveShapeLabels(CurveShapeEntity c) {
-        addLabel("Curve shape");
-        addLabel("Origin: (" + c.getOrigin().getXAxis() + ", " + c.getOrigin().getYAxis() + ")");
-        addLabel("Radii: " + c.getXRadius() + ", " + c.getYRadius());
-        addLabel("Rotation: " + c.getDegree());
-    }
-
-    private void addLineLabels(LineEntity l) {
-        addLabel("Line");
-        addLabel("End points: " + l.getEndPoints().size());
-        addLabel("Control points: " + l.getMidPoints().size());
-    }
-
-    private void addFunctionLabels(FunctionEntity f) {
-        addLabel("Function");
-        addLabel("y = " + f.getFunction());
-        addLabel("Domain: " + f.getXMin() + " to " + f.getXMax());
+        return "Shape";
     }
 }

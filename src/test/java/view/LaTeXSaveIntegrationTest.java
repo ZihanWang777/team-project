@@ -97,8 +97,22 @@ class LaTeXSaveIntegrationTest {
         LaTeXPresenter presenter =
                 new LaTeXPresenter(viewModel);
 
+        // a signed-in user to keep the shape, and no preview (not needed here)
+        InMemoryUserDataAccessObject users = new InMemoryUserDataAccessObject();
+        users.save(new User("tester", "password"));
+        users.setCurrentUsername("tester");
+        MakeDiagramInputBoundary noPreview = new MakeDiagramInputBoundary() {
+            @Override
+            public void execute(TargetEntity entity) {
+            }
+
+            @Override
+            public void execute(List<TargetEntity> entities) {
+            }
+        };
+
         LaTeXInteractor latexInteractor =
-                new LaTeXInteractor(presenter);
+                new LaTeXInteractor(presenter, users, noPreview);
 
         // 3. Connect the real Save Diagram use case
         SaveDiagramInteractor saveInteractor =
@@ -135,6 +149,7 @@ class LaTeXSaveIntegrationTest {
         assertTrue(generatedCode.contains("\\draw"));
         assertTrue(generatedCode.contains("(0.0,0.0)"));
         assertTrue(generatedCode.contains("(3.0,2.0)"));
+        assertEquals(1, users.get("tester").getEntities().size());
 
         // 8. Verify SaveDiagramView received the update
         // through the Observer Pattern

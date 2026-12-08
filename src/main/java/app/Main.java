@@ -19,9 +19,9 @@ public class Main {
                 .addLoginUseCase()
                 .addChangePasswordUseCase()
                 .addLogoutUseCase()
+                .addMakeDiagramUseCase()       // before LaTeX translation and Save: both use it
                 .addLaTeXTranslationUseCase()
                 .addSaveDiagramUseCase()
-                .addMakeDiagramUseCase()
                 .addEditElementUseCase()
                 .build();
 
