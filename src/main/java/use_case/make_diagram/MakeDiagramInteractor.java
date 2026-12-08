@@ -11,11 +11,19 @@ import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.convert;
 public class MakeDiagramInteractor implements MakeDiagramInputBoundary {
     private final MakeDiagramDataAccessInterface latexFile;
     private final MakeDiagramOutputBoundary diagramPresenter;
+    private final MakeDiagramUserDataAccessInterface userDB;
 
     public MakeDiagramInteractor(MakeDiagramDataAccessInterface makeDiagramDataAccessObject,
-                                 MakeDiagramOutputBoundary makeDiagramOutputBoundary) {
+                                 MakeDiagramOutputBoundary makeDiagramOutputBoundary,
+                                 MakeDiagramUserDataAccessInterface userDB) {
         this.latexFile = makeDiagramDataAccessObject;
         this.diagramPresenter = makeDiagramOutputBoundary;
+        this.userDB = userDB;
+    }
+
+    public void execute() {
+        this.execute(userDB.get(userDB.getCurrentUsername())
+                .getEntities());
     }
 
     /**
