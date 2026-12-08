@@ -35,6 +35,7 @@ public class BasePanel extends JPanel {
     private final JPanel entitiesBar = new JPanel();
     private final ImagePanel preview = new ImagePanel();
     private LaTeXController latexController;
+    private LaTeXViewModel latexViewModel;
 
     private final JButton createShapeButton =
             new JButton("Create Shape");
@@ -82,7 +83,7 @@ public class BasePanel extends JPanel {
     }
 
     private void openNewShapeDialog() {
-        if (latexController == null) {
+        if (latexController == null || latexViewModel == null) {
             JOptionPane.showMessageDialog(
                     this,
                     "LaTeX Controller is not connected.",
@@ -92,7 +93,7 @@ public class BasePanel extends JPanel {
             return;
         }
 
-        NewShapeDialog.show((Frame) SwingUtilities.getWindowAncestor(this));
+        NewShapeDialog.show((Frame) SwingUtilities.getWindowAncestor(this), latexController, latexViewModel);
     }
 
 
@@ -110,6 +111,11 @@ public class BasePanel extends JPanel {
 
     public void setLaTeXController(LaTeXController controller) {
         this.latexController = controller;
+    }
+
+    /** The view model the Create Shape dialog reads to see whether a shape was accepted. */
+    public void setLaTeXViewModel(LaTeXViewModel viewModel) {
+        this.latexViewModel = viewModel;
     }
 
     /** What the Change Password button does (AppBuilder sets it: open the account screen). */

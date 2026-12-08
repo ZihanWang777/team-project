@@ -83,13 +83,19 @@ public class LaTeXController {
                 endPoints.add(formatPoint(points.get(0)));
                 endPoints.add(formatPoint(points.get(1)));
 
+                // anything after the two end points is a control point (0 to 2)
+                List<String> midPoints = new ArrayList<>();
+                for (int i = 2; i < points.size(); i++) {
+                    midPoints.add(formatPoint(points.get(i)));
+                }
+
                 LineInputData lineInput =
                         new LineInputData(
                                 name,
                                 solid,
                                 color,
                                 endPoints,
-                                List.of()
+                                midPoints
                         );
 
                 interactor.execute(lineInput);

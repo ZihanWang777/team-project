@@ -229,6 +229,7 @@ public class AppBuilder {
         latexInteractor = new LaTeXInteractor(presenter);
         latexController = new LaTeXController(latexInteractor);
         basePanel.setLaTeXController(latexController);
+        basePanel.setLaTeXViewModel(latexViewModel);
 
         return this;
     }
