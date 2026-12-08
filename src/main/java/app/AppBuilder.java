@@ -233,7 +233,8 @@ public class AppBuilder {
         LaTeXOutputBoundary presenter =
                 new LaTeXPresenter(latexViewModel);
 
-        latexInteractor = new LaTeXInteractor(presenter, userDataAccessObject);
+        // needs addMakeDiagramUseCase() to have run first (see Main)
+        latexInteractor = new LaTeXInteractor(presenter, userDataAccessObject, makeDiagramInteractor);
         latexController = new LaTeXController(latexInteractor);
         basePanel.setLaTeXController(latexController);
         basePanel.setLaTeXViewModel(latexViewModel);
@@ -256,8 +257,6 @@ public class AppBuilder {
 
         saveView.connectToLaTeXViewModel(latexViewModel);
         // Save and Copy use the code of the whole diagram, not just the newest shape
-        saveView.setDiagramCodeSupplier(() -> makeDiagramViewModel.getState().getTikzCode());
-
         saveView.setDiagramCodeSupplier(() -> {
             List<String> codes = getCurrentShapeCodes();
             return codes.isEmpty() ? "" : new DiagramTikZAssembler().assemble(codes);

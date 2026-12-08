@@ -2,7 +2,9 @@
 package view;
 
 import data_access.FileUserDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
 import data_access.LocalDiagramFileDataAccessObject;
+import entity.TargetEntity;
 import entity.User;
 import entity.UserFactory;
 import interface_adapter.LaTeXTranslation.LaTeXPresenter;
@@ -17,6 +19,7 @@ import use_case.LaTeXTranslation.LaTeXInteractor;
 import use_case.LaTeXTranslation.LaTeXTranslationHelpers;
 import use_case.LaTeXTranslation.LineInputData;
 import use_case.LaTeXTranslation.StraightShapeInputData;
+import use_case.make_diagram.MakeDiagramInputBoundary;
 import use_case.save_diagram.DiagramTikZAssembler;
 import use_case.save_diagram.SaveDiagramInteractor;
 

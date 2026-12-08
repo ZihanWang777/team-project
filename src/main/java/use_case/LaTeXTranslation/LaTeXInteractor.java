@@ -13,6 +13,7 @@ import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.*;
 public class LaTeXInteractor implements LaTeXInputBoundary{
     private final LaTeXOutputBoundary presenter;
     private final MakeDiagramUserDataAccessInterface userDB;
+    private final MakeDiagramInputBoundary makeDiagram;
 
     @Override
     public void execute(LaTeXInputData e) {
@@ -114,6 +115,10 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         User user = username == null ? null : userDB.get(username);
         if (user != null) {
             user.setEntities(entity);
+            //redraw the whole diagram (left list, code box, preview); only called after convert worked
+            if (makeDiagram != null) {
+                makeDiagram.execute(new ArrayList<>(user.getEntities()));
+            }
         }
     }
 
@@ -275,7 +280,14 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
     public LaTeXInteractor(
             LaTeXOutputBoundary presenter,
             MakeDiagramUserDataAccessInterface userDB) {
+        this(presenter, userDB, null);
+    }
+    public LaTeXInteractor(
+            LaTeXOutputBoundary presenter,
+            MakeDiagramUserDataAccessInterface userDB,
+            MakeDiagramInputBoundary makeDiagram) {
         this.presenter = presenter;
         this.userDB = userDB;
+        this.makeDiagram = makeDiagram;
     }
 }
