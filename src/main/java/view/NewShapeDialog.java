@@ -30,7 +30,6 @@ public class NewShapeDialog extends JDialog {
 
         JButton ok = new JButton("OK");
         JButton cancel = new JButton("Cancel");
-        ok.addActionListener(e -> onOk());
         cancel.addActionListener(e -> dispose());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.add(cancel);
@@ -80,31 +79,7 @@ public class NewShapeDialog extends JDialog {
         return p;
     }
 
-    private void onOk() {
-        String fill = fillField.getText().trim().replaceFirst("^#", "");
-        String line = lineField.getText().trim().replaceFirst("^#", "");
 
-        if (!fill.isEmpty() && !HEX.matcher(fill).matches()) {
-            error("Fill colour must be a 6-digit hex code (e.g. 3366ff), or blank for none.");
-            return;
-        }
-        if (!line.isEmpty() && !HEX.matcher(line).matches()) {
-            error("Line colour must be a 6-digit hex code (e.g. 000000), or blank for default.");
-            return;
-        }
-        result = new TargetEntity(nameField.getText().trim(),
-                "false",
-                line.isEmpty() ? null : "#" + line,
-                fill.isEmpty() ? null : "#" + fill);
-
-        result = switch ((String) shapeBox.getSelectedItem()) {
-            case "Curve" -> new CurveShapeEntity(nameField.getText().trim(),
-                    "false",
-                    line.isEmpty() ? null : "#" + line,
-                    fill.isEmpty() ? null : "#" + fill);
-        }
-        dispose();
-    }
 
     private void error(String msg) {
         JOptionPane.showMessageDialog(this, msg, "Invalid input", JOptionPane.WARNING_MESSAGE);
