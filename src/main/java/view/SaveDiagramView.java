@@ -7,11 +7,13 @@ import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import javax.swing.*;
 import java.awt.*;
 import java.io.File;
+import java.util.function.Supplier;
 
 public class SaveDiagramView extends JPanel {
 
     private final SaveDiagramController controller;
     private String latexCode = "";
+    private Supplier<String> diagramCodeSupplier;
 
     public SaveDiagramView(SaveDiagramController controller) {
         this.controller = controller;
@@ -33,6 +35,18 @@ public class SaveDiagramView extends JPanel {
     }
 
 
+    public void setDiagramCodeSupplier(Supplier<String> supplier) {
+        this.diagramCodeSupplier = supplier;
+    }
+
+    private String getCurrentDiagramCode() {
+        if (diagramCodeSupplier != null) {
+            return diagramCodeSupplier.get();
+        }
+        return latexCode;
+    }
+
+
     public void connectToLaTeXViewModel(LaTeXViewModel viewModel) {
 
         setLatexCode(viewModel.getState().getLatexCode());
@@ -44,7 +58,8 @@ public class SaveDiagramView extends JPanel {
 
 
     private void saveDiagram() {
-        if (latexCode == null || latexCode.isBlank()) {
+        String currentCode = getCurrentDiagramCode();
+        if (currentCode == null || currentCode.isBlank()) {
             JOptionPane.showMessageDialog(
                     this,
                     "No diagram to save!"
@@ -82,7 +97,7 @@ public class SaveDiagramView extends JPanel {
             }
 
             try {
-                controller.execute(latexCode, path);
+                controller.execute(currentCode, path);
 
                 JOptionPane.showMessageDialog(
                         this,
@@ -102,6 +117,7 @@ public class SaveDiagramView extends JPanel {
     }
 
     private void copyDiagram() {
+        String currentCode = getCurrentDiagramCode();
         if (latexCode == null || latexCode.isBlank()) {
             JOptionPane.showMessageDialog(this, "No diagram to copy!");
             return;

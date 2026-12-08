@@ -1,7 +1,11 @@
 package app;
 
+import data_access.DiagramFileDataAccessObject;
+import interface_adapter.make_diagram.MakeDiagramPresenter;
+import interface_adapter.make_diagram.MakeDiagramViewModel;
+import use_case.make_diagram.MakeDiagramInteractor;
+import use_case.make_diagram.MakeDiagramOutputBoundary;
 import data_access.LocalDiagramFileDataAccessObject;
-import entity.TargetEntity;
 import use_case.save_diagram.SaveDiagramInteractor;
 import interface_adapter.save_diagram.SaveDiagramController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
@@ -43,16 +47,21 @@ import view.LoggedInView;
 import view.LoginView;
 import view.SignupView;
 import view.ViewManager;
+import interface_adapter.LaTeXTranslation.LaTeXController;
+import interface_adapter.LaTeXTranslation.LaTeXPresenter;
+import use_case.LaTeXTranslation.LaTeXInteractor;
+import use_case.LaTeXTranslation.LaTeXInputBoundary;
+import use_case.LaTeXTranslation.LaTeXOutputBoundary;
+import use_case.make_diagram.MakeDiagramInputBoundary;
+import entity.TargetEntity;
 
 import javax.swing.*;
 import java.awt.*;
-import use_case.make_diagram.MakeDiagramInputBoundary;
 
 public class AppBuilder {
     private final LaTeXViewModel latexViewModel = new LaTeXViewModel();
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
-    private MakeDiagramInputBoundary makeDiagramInteractor;
     final UserFactory userFactory = new UserFactory();
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
@@ -72,6 +81,11 @@ public class AppBuilder {
     private LoginView loginView;
     private EditElementViewModel editElementViewModel;
     private EditElementController editElementController;
+    private MakeDiagramViewModel makeDiagramViewModel;
+    private MakeDiagramInteractor makeDiagramInteractor;
+    private SaveDiagramView saveDiagramView;
+    private LaTeXInputBoundary latexInteractor;
+    private LaTeXController latexController;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -120,24 +134,58 @@ public class AppBuilder {
         return this;
     }
 
-    public AppBuilder addEditElementUseCase() {
-        editElementViewModel = new EditElementViewModel();
-        final EditElementOutputBoundary editElementOutputBoundary =
-                new EditElementPresenter(editElementViewModel);
-        final MakeDiagramInputBoundary makeDiagramPlaceholder = new MakeDiagramInputBoundary() {
-            @Override
-            public void execute(TargetEntity entity) { }
+    public AppBuilder addMakeDiagramUseCase() {
+        makeDiagramViewModel = new MakeDiagramViewModel();
 
-            @Override
-            public void execute(java.util.List<TargetEntity> entities) {
+        MakeDiagramOutputBoundary presenter =
+                new MakeDiagramPresenter(makeDiagramViewModel);
 
-            }
-        };
-        final EditElementInputBoundary editElementInteractor =
-                new EditElementInteractor(shapeDataAccessObject, editElementOutputBoundary, makeDiagramInteractor);
-        editElementController = new EditElementController(editElementInteractor);
+        DiagramFileDataAccessObject diagramDAO =
+                new DiagramFileDataAccessObject();
+
+        makeDiagramInteractor = new MakeDiagramInteractor(
+                diagramDAO,
+                presenter,
+                userDataAccessObject
+        );
+
         return this;
     }
+
+    public AppBuilder addEditElementUseCase() {
+        editElementViewModel = new EditElementViewModel();
+
+        final EditElementOutputBoundary editElementOutputBoundary =
+                new EditElementPresenter(editElementViewModel);
+
+        // Temporary placeholder until MakeDiagram is connected
+        final MakeDiagramInputBoundary makeDiagramPlaceholder =
+                new MakeDiagramInputBoundary() {
+
+                    @Override
+                    public void execute(TargetEntity entity) {
+                        // TODO: Connect MakeDiagram
+                    }
+
+                    @Override
+                    public void execute(java.util.List<TargetEntity> entities) {
+                        // TODO: Connect MakeDiagram
+                    }
+                };
+
+        final EditElementInputBoundary editElementInteractor =
+                new EditElementInteractor(
+                        userDataAccessObject,
+                        editElementOutputBoundary,
+                        makeDiagramInteractor
+                );
+
+        editElementController =
+                new EditElementController(editElementInteractor);
+
+        return this;
+    }
+
 
     public EditElementController getEditElementController() {
         return editElementController;
@@ -162,6 +210,15 @@ public class AppBuilder {
      * Adds the Logout Use Case to the application.
      * @return this builder
      */
+    public AppBuilder addLaTeXTranslationUseCase() {
+        LaTeXOutputBoundary presenter =
+                new LaTeXPresenter(latexViewModel);
+
+        latexInteractor = new LaTeXInteractor(presenter);
+        latexController = new LaTeXController(latexInteractor);
+
+        return this;
+    }
 
     public AppBuilder addSaveDiagramUseCase() {
         LocalDiagramFileDataAccessObject dao =

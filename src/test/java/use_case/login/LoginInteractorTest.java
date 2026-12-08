@@ -22,6 +22,11 @@ class LoginInteractorTest {
         // This creates a successPresenter that tests whether the test case is as we expect.
         LoginOutputBoundary successPresenter = new LoginOutputBoundary() {
             @Override
+            public void switchToSignupView() {
+                // Not used in this test.
+            }
+
+            @Override
             public void prepareSuccessView(LoginOutputData user) {
                 assertEquals("Paul", user.getUsername());
                 assertEquals("Paul", userRepository.getCurrentUsername());
@@ -52,6 +57,10 @@ class LoginInteractorTest {
         // This creates a presenter that tests whether the test case is as we expect.
         LoginOutputBoundary failurePresenter = new LoginOutputBoundary() {
             @Override
+            public void switchToSignupView() {
+                // Not used in this test.
+            }
+            @Override
             public void prepareSuccessView(LoginOutputData user) {
                 // this should never be reached since the test case should fail
                 fail("Use case success is unexpected.");
@@ -76,6 +85,10 @@ class LoginInteractorTest {
 
         // This creates a presenter that tests whether the test case is as we expect.
         LoginOutputBoundary failurePresenter = new LoginOutputBoundary() {
+            @Override
+            public void switchToSignupView() {
+                // Not used in this test.
+            }
             @Override
             public void prepareSuccessView(LoginOutputData user) {
                 // this should never be reached since the test case should fail
