@@ -56,15 +56,23 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
 
         JButton ok = new JButton("OK");
         JButton cancel = new JButton("Cancel");
+        JButton delete = new JButton("Delete");
         ok.addActionListener(e -> onOk());
+        delete.addActionListener(e -> onDelete());
         cancel.addActionListener(e -> {
             viewModel.removeListener(this);
             dispose();
         });
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.add(cancel);
-        buttons.add(ok);
+        // Delete on the left, away from OK; Cancel and OK on the right
+        JPanel leftButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        leftButtons.add(delete);
+        JPanel rightButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        rightButtons.add(cancel);
+        rightButtons.add(ok);
+        JPanel buttons = new JPanel(new BorderLayout());
+        buttons.add(leftButtons, BorderLayout.WEST);
+        buttons.add(rightButtons, BorderLayout.EAST);
 
         add(form, BorderLayout.CENTER);
         add(buttons, BorderLayout.SOUTH);
@@ -141,6 +149,18 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
             controller.executeEdit(index, data);
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Please enter valid numbers.");
+        }
+    }
+
+    // asks first; on Yes, the delete use case removes the shape and this dialog closes (see stateChanged)
+    private void onDelete() {
+        String name = shape.getStyle().getName();
+        String which = name == null || name.isBlank() ? "this shape" : "\"" + name + "\"";
+        int answer = JOptionPane.showConfirmDialog(this,
+                "Delete " + which + "? This can't be undone.",
+                "Delete shape", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (answer == JOptionPane.YES_OPTION) {
+            controller.executeDelete(index);
         }
     }
 
