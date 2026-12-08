@@ -1,188 +1,94 @@
-# Team Project
+# TikZ-Maker
 
-Please keep this up-to-date with information about your project throughout the term.
+TikZ-Maker is a Java Swing desktop application for creating mathematical and geometric diagrams and exporting them as LaTeX/TikZ. Create lines, polygons, ellipses, and function plots through a form, then export the whole diagram as a standalone `.tex` file, copy its TikZ code, or render it to PNG.
 
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses 
-- screenshots or animations demonstrating current functionality
+![TikZ-Maker sign-in screen](docs/images/sign-in.png)
 
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.
+## Team and user stories
 
-# Project Name: TikZ-Maker
-# Summary:
-A graphical desktop application that allows users to create mathematical and geometric diagrams through an interactive interface, preview them in real time, and export the corresponding LaTeX (TikZ) code.
+| Use case | User story | MVP ownership |
+| --- | --- | --- |
+| 1. Create diagram elements | As a user, I want to enter the geometry and style of a shape so I can add it to my diagram. | Arad Fathalian and Zihan Wang (Use Cases 1–2) |
+| 2. Update TikZ and preview | As a user, I want changes to update the TikZ output and preview so I can inspect the result. | Arad Fathalian and Zihan Wang (Use Cases 1–2) |
+| 3. Edit or delete elements | As a user, I want to change or remove an existing shape so I can revise my diagram. | Helia Javidrad |
+| 4. Save the diagram | As a user, I want to save a standalone `.tex` file or PNG, or copy TikZ into another document. | Jiayi Sun |
 
-## Team Information
-### Team Members
-- Arad Fathalian
-- Helia Javidrad
-- Jiayi Sun
-- Zihan Wang
----
+## Use cases
 
-## Project Description
-### Domain
-Productivity app. TikZ is a cumbersome package for users new and experienced with LaTeX,
-and so the goal is to provide a GUI for creating diagram elements in a 2D environment.
-The diagram can be previewed upon changes being made, and the diagram can be exported
-into a TikZ code block the user can insert straight into their LaTeX document.
-Alternatively, through use of the Overleaf API, users can push their diagrams straight
-to a document on Overleaf.
----
+### 1. Create diagram elements
 
-## User Stories
-### User Story 1: 
-As a user, I want a simple graphical way to create and describe various shapes so that my descriptions
-will be added to the TikZ code.
+Sign in, select **Create Shape**, and choose **Line**, **Straight** (polygon), **Curve** (ellipse), or **Function**. Enter the shape's geometry and optional styling, then select **Create**. Valid input adds the shape to the current user's in-memory diagram. Invalid input leaves the dialog open for correction. Cancelling leaves the diagram unchanged.
 
-### User Story 2:
-As a user, I want a real-time preview of my changes so that I can see if I need to make
-changes to my diagram.
+### 2. Update TikZ and preview
 
-### User Story 3:
-As a user, I want to be able to edit and delete objects I have added to my diagram,
-and I want to be able to edit their attributes.
+TikZ is regenerated from the current diagram when exporting. **Save Preview (PNG)** compiles the diagram with `pdflatex` and renders the resulting PDF to an image. Automatic refresh of the editor's on-screen preview is pending.
 
-(I.E. fine-grained colour changes, thickness changes, line-dashing, arrow heads, etc.)
+### 3. Edit or delete elements
 
-### User Story 4:
-As a user, I want to be able to save my work to a stand-alone `.tex` diagram file,
-to the clipboard for easy insertion into a pre-existing `.tex` document, or to
-an Overleaf project.
+The edit and delete use case can update the stored shape list. The editor's shape cards still need to be connected to that list before these actions are available from the main window.
 
-### User Story 5 (If Enough Time):
-As a user, I want to easily be able to insert the graph of provided simple functions
-into my diagram (I.E. `y=cos(x)`.) I want to be able to specify the generated domain,
-range, attributes (as above,) and sample-rate (I.E. "sharpness.")
----
+### 4. Save the diagram
 
-## Use Cases
-Note that since this is a simple utility program with only a single user at a time,
-the "Primary Actor" field isn't included below.
+After adding at least one shape, use the controls at the bottom of the editor.
 
-### Use Case 1 (Creation of Diagram Elements)
-**Use Case:** Creation of a diagram element (I.E. Circle, Square, line, etc.)
+- **Save Diagram** or **Ctrl+S** saves the entire diagram as a standalone `.tex` document.
+- **Copy TikZ Code** copies the `tikzpicture` block for insertion into a LaTeX document that loads TikZ.
+- **Save Preview (PNG)** renders the full diagram to a PNG file. It requires a working local LaTeX installation.
+- Saving over an existing file asks for confirmation. Cancelling the dialog leaves the destination unchanged.
 
-**Preconditions:**
-- The user is not concurrently creating/editing another element.
+You can upload the exported `.tex` file to Overleaf manually. Direct Overleaf project integration is pending.
 
-**Trigger:** The user clicks the "New" button in the Elements tab.
+## How to run
 
-**Success Outcome:** The user specifies a shape type, the relevant coordinates, the
-attributes of the element, and a matching object instance gets created and stored.
+1. Open the project folder in **IntelliJ IDEA** and import `pom.xml` as a Maven project.
+2. Set the project and Maven runner to **JDK 17 or newer**. The Maven compiler is configured to target Java 16.
+3. Run the `main` method in [Main.java](src/main/java/app/Main.java) with the project root as the working directory.
+4. Create an account, sign in, and use **Create Shape** in the editor. Use **Change Password** or **Log Out** from the editor toolbar.
 
-**Main Success Scenario:**
-1. The user clicks the "New" button in the Elements tab
-2. A new window opens prompting the user about the details of their desired element
-3. The system checks that the input values are valid (I.E. Radii cannot be non-positive)
-4. The element is added and shown in the "Elements" tab
+For PNG export, install a LaTeX distribution that provides `pdflatex`, `standalone`, TikZ/PGF, and PGFPlots. Confirm `pdflatex --version` works in the environment used to launch IntelliJ. TikZ copy and `.tex` export work without a local LaTeX installation.
 
-**Extensions:**
-- 1a. The user is already editing another diagram element
-  1. The "New" button is greyed out and clicking it at this time does nothing
-  2. The "New" button becomes accessible again upon the user finishing what they're doing
-- 3a. The user inputs an invalid value
-  1. The invalid value is caught and an error window is opened informing the user
-  2. Control is handed back upon dismissal of the error window to correct the value
+## Libraries and tools
 
-### Use Case 2 (Updating TikZ Code and Preview On Changes)
-**Use Case:** Upon creating or editing a diagram element, the TikZ code gets
-accordingly updated and a new preview diagram gets generated.
+| Library or tool | Role | Documentation |
+| --- | --- | --- |
+| Java Swing | Desktop views, forms, clipboard, and file picker | [Swing](https://docs.oracle.com/javase/tutorial/uiswing/) |
+| LaTeX and TikZ/PGF | Diagram source and local PDF compilation | [TikZ/PGF](https://www.ctan.org/pkg/pgf) |
+| Apache PDFBox | Renders the compiled PDF to a PNG | [PDFBox](https://pdfbox.apache.org/) |
+| JUnit 5 and Maven | Unit and integration tests, dependency management, and build | [Project dependencies](pom.xml) |
 
-**Preconditions:**
-- A change has successfully occurred with an Element object in the diagram
-- The specific changed element index has been provided (need to implement some sort of
-storage system for this)
+## Architecture
 
-**Trigger:** A change has occurred with an Element object in the list.
+`AppBuilder` wires the Swing views, controllers, interactors, presenters, view models, and data access implementations. Controllers pass user input to the interactors. Presenters publish results through view models, and data access classes handle local accounts, file export, and rendering.
 
-**Success Outcome:** The triggered change is reflected in the TikZ code, and the preview
-of the TikZ code output is re-generated accordingly.
+```mermaid
+sequenceDiagram
+    actor User
+    participant Editor as Swing editor
+    participant Translate as LaTeX interactor
+    participant Store as User data access
+    participant Save as Save controller and interactor
+    participant File as Local file gateway
 
-**Main Success Scenario:**
-1. The User creates a new Element or Edits a pre-existing one
-2. The respective class instance is created or edited to reflect this change
-3. The change is passed to the Interactor responsible for altering the TikZ code
-4. After the TikZ code has been updated, the `pdflatex` command is ran to re-generate
-the diagram
+    User->>Editor: Create Shape
+    Editor->>Translate: Submit shape input through controller
+    Translate->>Store: Add shape to the current user's diagram
+    Translate-->>Editor: Publish translation result through view model
+    User->>Editor: Save Diagram and choose a destination
+    Editor->>Store: Read the current user's shapes
+    Editor->>Save: Export assembled TikZ as a standalone document
+    Save->>File: Write the .tex file
+```
 
-### Use Case 3 (Edit or Deletion of an Element)
-**Use Case:** The user decides to edit or delete a pre-existing element.
+## Running tests
 
-**Preconditions:**
-- The user has already created >=1 element
-- The user has specified which element is to be edited or deleted
-- The user has made valid changes to the relevant attributes (if editing)
+From the project root, run:
 
-**Trigger:** The user clicks the edit icon next to an element.
+```bash
+mvn -Djava.awt.headless=true test
+```
 
-**Success Outcome:** The pre-existing element is replaced (or altered) with the modified
-one, or the pre-existing element is deleted from the list.
+The suite covers account use cases, TikZ assembly, the save view's model updates, and translation-to-file integration. Manual PNG export requires the LaTeX tools listed above.
 
-**Main Success Scenario:**
-1. The user clicks the "edit" button next to an Element
-2. The user modifies the required Element attributes and confirms
-3. The modified field (or Element object) is passed to the Interactor
-4. The Element is updated in the internal entity-list, and Use Case 2 is called
+## Local data
 
-**Extensions:**
-- 2a. The user cancels their changes
-  1. The dialogue window asking for changes closes
-  2. No changes are made to the Entity list or diagram
-- 3a. The user inputs invalid values for the edit
-  1. This should be handled like in Use Case 1 for consistency
-
-### Use Case 4 (Saving The Diagram)
-**Use Case:** The User selects how to save their diagram. We implement the options of
-saving the diagram preview, copying the code, saving the code to a file, or saving the code
-to an Overleaf project file.
-
-**Preconditions:**
-- The diagram is non-empty (this may not be needed but saving an empty diagram doesn't
-make much sense)
-
-**Trigger:** The user selects a method for saving the code via a menu that appears after
-clicking `File > Save` or `Ctrl+S`.
-
-**Success Outcome:** The user selects a save method, possibly inputs a file path, and the
-file saves to its intended destination.
-
-**Main Success Scenario:**
-1. The user selects a method to save their created content
-2. The user inputs a file path or project and destination depending on chosen method
-3. The image/file is copied from the cache into its intended destination
-
----
-## Minimal Viable Product (MVP)
-| Team Member | MVP Use Case |
-|-------------|--------------|
-| Arad Fathalian | Use Case 1 or 2 |
-| Helia Javidrad | Use Case 3 |
-| Jiayi Sun | Use Case 4 |
-| Zihan Wang | Use Case 2 or 1 |
----
-## Entities
-
-### Entity 1
-
-### Entity 2
-(Add additional entities as needed.)
----
-## API Usage
-**API Name:**
-**Documentation:** [Link]
-**How it is used in the program:**
----
-## Design Diagrams
-### UML Class Diagram
-### Sequence Diagrams
----
-## How to Run
-[Instructions for running the program.]
----
-## Notes
-[Any additional project information]
+Accounts are stored in the local `users.csv` file. Diagrams are held in memory during the application run. Export a diagram before closing the application if you want to keep its output.
