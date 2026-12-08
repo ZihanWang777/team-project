@@ -1,6 +1,8 @@
 package view;
 
 import entity.*;
+import interface_adapter.edit_element.EditElementController;
+import interface_adapter.edit_element.EditElementViewModel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -8,11 +10,18 @@ import java.awt.*;
 public class ShapeCardPanel extends JPanel {
 
     private final int index;
+    private final TargetEntity shape;
+    private final EditElementController controller;
+    private final EditElementViewModel viewModel;
     private final JButton editButton = new JButton("Edit");
     private final JButton deleteButton = new JButton("Delete");
 
-    public ShapeCardPanel(TargetEntity shape, int index){
+    public ShapeCardPanel(TargetEntity shape, int index,
+                          EditElementController controller, EditElementViewModel viewModel){
+        this.shape = shape;
         this.index = index;
+        this.controller = controller;
+        this.viewModel = viewModel;
 
         // vertical layout + a visible box around the card
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -27,18 +36,22 @@ public class ShapeCardPanel extends JPanel {
 
         // a row for the two buttons
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        buttonRow.setAlignmentX(Component.LEFT_ALIGNMENT);
         buttonRow.add(editButton);
         buttonRow.add(deleteButton);
+        add(Box.createVerticalStrut(6));
         add(buttonRow);
-        buttonRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
 
         // connecting to the controller
         editButton.addActionListener(e -> {
-
+            EditShapeDialog dialog = new EditShapeDialog(
+                    SwingUtilities.getWindowAncestor(this), controller, viewModel, shape, index);
+            dialog.setVisible(true);
         });
 
         deleteButton.addActionListener(e -> {
-
+            controller.executeDelete(index);
         });
 
     }
