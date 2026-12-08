@@ -30,7 +30,6 @@ public class NewShapeDialog extends JDialog {
 
         JButton ok = new JButton("OK");
         JButton cancel = new JButton("Cancel");
-        ok.addActionListener(e -> onOk());
         cancel.addActionListener(e -> dispose());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.add(cancel);
