@@ -248,7 +248,7 @@ public class NewShapeDialog extends JDialog {
     // ---------------------------------------------------------------- colours
 
     private void chooseLineColor() {
-        Color chosen = JColorChooser.showDialog(this, "Line colour", lineColor);
+        Color chosen = pickColor("Line colour", lineColor);
         if (chosen != null) {
             lineColor = chosen;
             lineSwatch.setBackground(chosen);
@@ -256,12 +256,43 @@ public class NewShapeDialog extends JDialog {
     }
 
     private void chooseFillColor() {
-        Color chosen = JColorChooser.showDialog(this, "Fill colour", fillColor);
+        Color chosen = pickColor("Fill colour", fillColor);
         if (chosen != null) {
             fillColor = chosen;
             noFill.setSelected(false);
             refreshFillSwatch();
         }
+    }
+
+    /** Opens a colour chooser starting at {@code start}; returns the picked colour, or null on Cancel. */
+    private Color pickColor(String title, Color start) {
+        JColorChooser chooser = new JColorChooser(start);
+        hideRecentColors(chooser);
+        Color[] picked = {null};
+        JDialog dialog = JColorChooser.createDialog(this, title, true, chooser,
+                e -> picked[0] = chooser.getColor(), null);
+        dialog.setVisible(true);
+        dialog.dispose();
+        return picked[0];
+    }
+
+    /** Every pick opens a fresh chooser, so its "Recent" box would always be empty: hide it. */
+    private static void hideRecentColors(Container c) {
+        for (Component k : c.getComponents()) {
+            if (isRecentBox(k)) {
+                k.getParent().setVisible(false);
+            }
+            else if (k instanceof JLabel && isRecentBox(((JLabel) k).getLabelFor())) {
+                k.setVisible(false);
+            }
+            else if (k instanceof Container) {
+                hideRecentColors((Container) k);
+            }
+        }
+    }
+
+    private static boolean isRecentBox(Component k) {
+        return k != null && "RecentSwatchPanel".equals(k.getClass().getSimpleName());
     }
 
     private static String hex(Color c) {
