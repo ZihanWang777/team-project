@@ -23,19 +23,65 @@ import java.util.concurrent.TimeUnit;
 public class DiagramFileDataAccessObject implements MakeDiagramDataAccessInterface {
 
     /**
+     * Preview only (not part of the user's code): x and y axes with numbers and a faint grid,
+     * sized to cover every shape plus one unit, always including (0,0).
+     * Numbers come every 1 unit for small diagrams and further apart (5, 10, 25, 50) for big ones.
+     * The grid and axis lines go behind the shapes; the numbers go on top so fills don't hide them.
+     * Each entry must be a single line: append() counts lines from the end of the file.
+     */
+    private static final List<String> PREVIEW_AXES = List.of(
+            "% ---- preview only: x and y axes ----",
+            "\\pgfpointanchor{current bounding box}{south west}\\pgfgetlastxy{\\axXa}{\\axYa}",
+            "\\pgfpointanchor{current bounding box}{north east}\\pgfgetlastxy{\\axXb}{\\axYb}",
+            "\\pgfmathtruncatemacro{\\axXmin}{min(floor(\\axXa/1cm), 0) - 1}",
+            "\\pgfmathtruncatemacro{\\axXmax}{max(ceil(\\axXb/1cm), 0) + 1}",
+            "\\pgfmathtruncatemacro{\\axYmin}{min(floor(\\axYa/1cm), 0) - 1}",
+            "\\pgfmathtruncatemacro{\\axYmax}{max(ceil(\\axYb/1cm), 0) + 1}",
+            "\\pgfmathtruncatemacro{\\axXstep}{axisgap(\\axXmax - \\axXmin)}",
+            "\\pgfmathtruncatemacro{\\axYstep}{axisgap(\\axYmax - \\axYmin)}",
+            "\\pgfmathtruncatemacro{\\axXfirst}{ceil(\\axXmin/\\axXstep)*\\axXstep}",
+            "\\pgfmathtruncatemacro{\\axYfirst}{ceil(\\axYmin/\\axYstep)*\\axYstep}",
+            "\\begin{scope}[on background layer]",
+            "  \\draw[gray!25, xstep=\\axXstep, ystep=\\axYstep] (\\axXmin,\\axYmin) grid (\\axXmax,\\axYmax);",
+            "  \\draw[->, gray] (\\axXmin,0) -- (\\axXmax + 0.3,0) node[right, black] {$x$};",
+            "  \\draw[->, gray] (0,\\axYmin) -- (0,\\axYmax + 0.3) node[above, black] {$y$};",
+            "\\end{scope}",
+            "\\tikzset{axnum/.style={font=\\scriptsize, fill=white, fill opacity=0.7, text opacity=1, inner sep=1pt}}",
+            "\\pgfmathtruncatemacro{\\axT}{\\axXfirst}",
+            "\\loop \\ifnum\\axT=0 \\else \\draw[gray] (\\axT,0.08) -- (\\axT,-0.08) node[below, axnum] {\\axT}; \\fi"
+                    + " \\pgfmathtruncatemacro{\\axT}{\\axT + \\axXstep} \\ifnum\\axT<\\numexpr\\axXmax+1\\relax \\repeat",
+            "\\pgfmathtruncatemacro{\\axT}{\\axYfirst}",
+            "\\loop \\ifnum\\axT=0 \\else \\draw[gray] (0.08,\\axT) -- (-0.08,\\axT) node[left, axnum] {\\axT}; \\fi"
+                    + " \\pgfmathtruncatemacro{\\axT}{\\axT + \\axYstep} \\ifnum\\axT<\\numexpr\\axYmax+1\\relax \\repeat",
+            "\\node[below left, axnum] at (0,0) {0};"
+    );
+
+    /**
      * These are just the lines that are needed
      * for LaTeX to understand what this file is before we
-     * start inserting entity code
+     * start inserting entity code (plus the preview axes after it)
      */
-    private static final List<String> TIKZ_BOILERPLATE = List.of(
-            "\\documentclass[tikz, border=5pt]{standalone}",
-            "\\usepackage{pgfplots}",
-            "\\begin{document}",
-            "\\begin{tikzpicture}",
-            "\n",
-            "\\end{tikzpicture}",
-            "\\end{document}"
-    );
+    private static final List<String> TIKZ_BOILERPLATE = boilerplate();
+
+    /** Lines after the shapes: one blank line, the axes, end of tikzpicture, end of document. */
+    private static final int LINES_AFTER_SHAPES = 1 + PREVIEW_AXES.size() + 2;
+
+    private static List<String> boilerplate() {
+        List<String> lines = new ArrayList<>(List.of(
+                "\\documentclass[tikz, border=5pt]{standalone}",
+                "\\usepackage{pgfplots}",
+                "\\usetikzlibrary{backgrounds}",
+                // how far apart the axis numbers are, for a range of the given length
+                "\\pgfmathdeclarefunction{axisgap}{1}{\\pgfmathparse{#1 <= 20 ? 1 : (#1 <= 50 ? 5 : (#1 <= 100 ? 10 : (#1 <= 250 ? 25 : 50)))}}",
+                "\\begin{document}",
+                "\\begin{tikzpicture}",
+                "\n"
+        ));
+        lines.addAll(PREVIEW_AXES);
+        lines.add("\\end{tikzpicture}");
+        lines.add("\\end{document}");
+        return List.copyOf(lines);
+    }
 
     private static final int DPI = 300;
 
@@ -82,8 +128,8 @@ public class DiagramFileDataAccessObject implements MakeDiagramDataAccessInterfa
         try {
 
             lines = new ArrayList<>(Files.readAllLines(this.latexFile));
-            lines.add(lines.size()-3, tikzCode);
-            lines.add(lines.size()-3, "\n");
+            lines.add(lines.size() - LINES_AFTER_SHAPES, tikzCode);
+            lines.add(lines.size() - LINES_AFTER_SHAPES, "\n");
             Files.write(this.latexFile, lines);
 
         } catch (IOException e) {
