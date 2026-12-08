@@ -1,6 +1,7 @@
 package app;
 
 import data_access.LocalDiagramFileDataAccessObject;
+import entity.TargetEntity;
 import use_case.save_diagram.SaveDiagramInteractor;
 import interface_adapter.save_diagram.SaveDiagramController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
@@ -45,11 +46,13 @@ import view.ViewManager;
 
 import javax.swing.*;
 import java.awt.*;
+import use_case.make_diagram.MakeDiagramInputBoundary;
 
 public class AppBuilder {
     private final LaTeXViewModel latexViewModel = new LaTeXViewModel();
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
+    private MakeDiagramInputBoundary makeDiagramInteractor;
     final UserFactory userFactory = new UserFactory();
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
@@ -121,8 +124,17 @@ public class AppBuilder {
         editElementViewModel = new EditElementViewModel();
         final EditElementOutputBoundary editElementOutputBoundary =
                 new EditElementPresenter(editElementViewModel);
+        final MakeDiagramInputBoundary makeDiagramPlaceholder = new MakeDiagramInputBoundary() {
+            @Override
+            public void execute(TargetEntity entity) { }
+
+            @Override
+            public void execute(java.util.List<TargetEntity> entities) {
+
+            }
+        };
         final EditElementInputBoundary editElementInteractor =
-                new EditElementInteractor(shapeDataAccessObject, editElementOutputBoundary);
+                new EditElementInteractor(shapeDataAccessObject, editElementOutputBoundary, makeDiagramInteractor);
         editElementController = new EditElementController(editElementInteractor);
         return this;
     }
