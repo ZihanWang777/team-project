@@ -12,6 +12,7 @@ import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import view.*;
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryShapeDataAccessObject;
+import entity.User;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.edit_element.EditElementController;
@@ -46,6 +47,8 @@ import use_case.signup.SignupOutputBoundary;
 import interface_adapter.LaTeXTranslation.LaTeXController;
 import interface_adapter.LaTeXTranslation.LaTeXPresenter;
 import use_case.LaTeXTranslation.LaTeXInteractor;
+import use_case.LaTeXTranslation.LaTeXTranslationHelpers;
+import use_case.save_diagram.DiagramTikZAssembler;
 import use_case.LaTeXTranslation.LaTeXInputBoundary;
 import use_case.LaTeXTranslation.LaTeXOutputBoundary;
 import use_case.make_diagram.MakeDiagramInputBoundary;
@@ -53,6 +56,7 @@ import entity.TargetEntity;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
 
 public class AppBuilder {
     private final LaTeXViewModel latexViewModel = new LaTeXViewModel();
@@ -226,7 +230,7 @@ public class AppBuilder {
         LaTeXOutputBoundary presenter =
                 new LaTeXPresenter(latexViewModel);
 
-        latexInteractor = new LaTeXInteractor(presenter);
+        latexInteractor = new LaTeXInteractor(presenter, userDataAccessObject);
         latexController = new LaTeXController(latexInteractor);
         basePanel.setLaTeXController(latexController);
         basePanel.setLaTeXViewModel(latexViewModel);
@@ -249,9 +253,35 @@ public class AppBuilder {
 
         saveView.connectToLaTeXViewModel(latexViewModel);
 
+        saveView.setDiagramCodeSupplier(() -> {
+            List<String> codes = getCurrentShapeCodes();
+            return codes.isEmpty() ? "" : new DiagramTikZAssembler().assemble(codes);
+        });
+        DiagramFileDataAccessObject previewFiles = new DiagramFileDataAccessObject();
+        saveView.setPreviewExporter(() -> {
+            List<String> codes = getCurrentShapeCodes();
+            if (codes.isEmpty()) {
+                return null;
+            }
+            return () -> {
+                previewFiles.regenerate(codes);
+                return previewFiles.toPreview();
+            };
+        });
         basePanel.setSaveControls(saveView);
 
         return this;
+    }
+
+    private List<String> getCurrentShapeCodes() {
+        String username = userDataAccessObject.getCurrentUsername();
+        User user = username == null ? null : userDataAccessObject.get(username);
+        if (user == null) {
+            return List.of();
+        }
+        return user.getEntities().stream()
+                .map(entity -> LaTeXTranslationHelpers.convert(entity).getLatexCode())
+                .toList();
     }
 
     public AppBuilder addLogoutUseCase() {
