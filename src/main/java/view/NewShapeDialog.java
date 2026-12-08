@@ -79,9 +79,4 @@ public class NewShapeDialog extends JDialog {
         return p;
     }
 
-
-
-    private void error(String msg) {
-        JOptionPane.showMessageDialog(this, msg, "Invalid input", JOptionPane.WARNING_MESSAGE);
-    }
 }

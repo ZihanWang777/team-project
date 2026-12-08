@@ -14,6 +14,7 @@ public class Main {
                 .addChangePasswordUseCase()
                 .addLaTeXTranslationUseCase()
                 .addSaveDiagramUseCase()
+                .addEditElementUseCase()
                 .build();
 
 

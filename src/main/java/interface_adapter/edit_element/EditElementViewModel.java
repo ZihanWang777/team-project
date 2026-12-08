@@ -26,7 +26,7 @@ public class EditElementViewModel {
     public void removeListener(EditElementViewModelListener listener) { listeners.remove(listener);}
 
     public void notifyStateChanged() {
-        for (EditElementViewModelListener listener : listeners) {
+        for (EditElementViewModelListener listener : new ArrayList<>(listeners)) {
             listener.stateChanged();
         }
     }
