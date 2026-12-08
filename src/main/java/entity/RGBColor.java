@@ -1,6 +1,5 @@
 package entity;
 
-import java.util.ArrayList;
 import java.util.Set;
 
 // A Class design to store and uncode hex digit color code into rgb integers

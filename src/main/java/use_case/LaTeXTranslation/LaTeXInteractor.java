@@ -6,7 +6,6 @@ import use_case.make_diagram.MakeDiagramUserDataAccessInterface;
 import use_case.make_diagram.MakeDiagramInputBoundary;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.*;
 

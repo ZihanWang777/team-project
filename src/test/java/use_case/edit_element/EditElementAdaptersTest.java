@@ -4,9 +4,6 @@ import org.junit.jupiter.api.Test;
 import entity.TargetEntity;
 import use_case.LaTeXTranslation.LaTeXInputData;
 import use_case.LaTeXTranslation.StraightShapeInputData;
-import use_case.edit_element.EditElementInputBoundary;
-import use_case.edit_element.EditElementInputData;
-import use_case.edit_element.EditElementOutputData;
 
 import java.util.ArrayList;
 import java.util.List;

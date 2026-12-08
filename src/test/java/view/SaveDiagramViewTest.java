@@ -10,7 +10,6 @@ import use_case.LaTeXTranslation.LaTeXOutputData;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import interface_adapter.save_diagram.SaveDiagramController;
-import use_case.save_diagram.SaveDiagramInputData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
