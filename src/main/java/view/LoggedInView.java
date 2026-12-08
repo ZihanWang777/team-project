@@ -7,117 +7,134 @@ import interface_adapter.logged_in.LoggedInViewModelListener;
 import interface_adapter.logout.LogoutController;
 
 import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.util.Arrays;
 
 /**
  * The View for when the user is logged into the program.
  */
-public class LoggedInView extends JPanel implements ActionListener, LoggedInViewModelListener {
+public class LoggedInView extends JPanel implements LoggedInViewModelListener {
+
+    private static final Color MUTED = new Color(110, 120, 135);
+    private static final Color ERROR = new Color(200, 52, 52);
 
     private final LoggedInViewModel loggedInViewModel;
-    private final JLabel passwordErrorField = new JLabel();
-    private ChangePasswordController changePasswordController = null;
+    private final JLabel username = new JLabel();
+    private final JLabel passwordStatus = new JLabel(" ");
+    private final JPasswordField passwordInputField = new JPasswordField(15);
+
+    private ChangePasswordController changePasswordController;
     private LogoutController logoutController;
-
-    private final JLabel username;
-
-    private final JButton logOut;
-
-    private final JTextField passwordInputField = new JTextField(15);
-    private final JButton changePassword;
-
     private Runnable openEditorAction;
 
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
+        super(new GridLayout(1, 2));
         this.loggedInViewModel = loggedInViewModel;
-        this.loggedInViewModel.addListener(this);
+        loggedInViewModel.addListener(this);
+        add(AccountPageStyle.createBrandPanel());
 
-        final JLabel title = new JLabel("Logged In Screen");
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        formPanel.setBackground(AccountPageStyle.LIGHT);
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
 
-        final LabelTextPanel passwordInfo = new LabelTextPanel(
-                new JLabel("Password"), passwordInputField);
+        JLabel title = new JLabel("Account");
+        title.setFont(new Font("SansSerif", Font.BOLD, 28));
+        title.setForeground(AccountPageStyle.NAVY);
+        JLabel accountLabel = new JLabel("Signed in as");
+        accountLabel.setForeground(MUTED);
+        username.setFont(username.getFont().deriveFont(Font.BOLD, 16f));
+        username.setForeground(AccountPageStyle.NAVY);
 
-        final JLabel usernameInfo = new JLabel("Currently logged in: ");
-        username = new JLabel();
+        passwordInputField.setPreferredSize(new Dimension(310, 40));
+        passwordInputField.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        passwordInputField.setBackground(Color.WHITE);
+        passwordInputField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(210, 219, 233)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
 
-        final JPanel buttons = new JPanel();
-        logOut = new JButton("Log Out");
-        buttons.add(logOut);
+        JButton changePassword = new JButton("Change Password");
+        styleButton(changePassword, AccountPageStyle.BLUE, Color.WHITE);
+        changePassword.addActionListener(event -> changePassword());
+        passwordInputField.addActionListener(event -> changePassword.doClick());
+        JLabel passwordLabel = new JLabel("New password");
+        passwordLabel.setForeground(AccountPageStyle.NAVY);
+        passwordLabel.setLabelFor(passwordInputField);
 
-        changePassword = new JButton("Change Password");
-        buttons.add(changePassword);
-
-        JButton openEditorButton = new JButton("Back to Editor");
-        buttons.add(openEditorButton);
-        openEditorButton.addActionListener(e -> {
+        JButton back = new JButton("Back to Editor");
+        back.addActionListener(event -> {
             if (openEditorAction != null) {
                 openEditorAction.run();
             }
         });
-
-        logOut.addActionListener(this);
-
-        this.setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
-        passwordInputField.getDocument().addDocumentListener(new DocumentListener() {
-
-            private void documentListenerHelper() {
-                final LoggedInState currentState = loggedInViewModel.getState();
-                currentState.setPassword(passwordInputField.getText());
-                loggedInViewModel.setState(currentState);
-            }
-
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                documentListenerHelper();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                documentListenerHelper();
+        JButton logout = new JButton("Log Out");
+        Color secondaryBackground = new Color(235, 239, 245);
+        Color secondaryText = new Color(65, 75, 90);
+        styleButton(back, secondaryBackground, secondaryText);
+        styleButton(logout, secondaryBackground, secondaryText);
+        logout.addActionListener(event -> {
+            if (logoutController != null) {
+                logoutController.execute();
             }
         });
 
-        changePassword.addActionListener(
-                // This creates an anonymous subclass of ActionListener and instantiates it.
-                evt -> {
-                    if (evt.getSource().equals(changePassword)) {
-                        final LoggedInState currentState = loggedInViewModel.getState();
+        JPanel navigation = new JPanel(new GridLayout(1, 2, 12, 0));
+        navigation.setOpaque(false);
+        navigation.add(back);
+        navigation.add(logout);
 
-                        this.changePasswordController.execute(
-                                currentState.getUsername(),
-                                currentState.getPassword()
-                        );
-                    }
-                }
-        );
+        GridBagConstraints row = new GridBagConstraints();
+        row.gridx = 0;
+        row.gridy = GridBagConstraints.RELATIVE;
+        row.weightx = 1;
+        row.fill = GridBagConstraints.HORIZONTAL;
+        row.insets = new Insets(0, 0, 16, 0);
+        form.add(title, row);
+        row.insets.bottom = 3;
+        form.add(accountLabel, row);
+        row.insets.bottom = 22;
+        form.add(username, row);
+        row.insets.bottom = 5;
+        form.add(passwordLabel, row);
+        row.insets.bottom = 8;
+        form.add(passwordInputField, row);
+        form.add(changePassword, row);
+        row.insets.bottom = 18;
+        form.add(passwordStatus, row);
+        row.insets.bottom = 0;
+        form.add(navigation, row);
 
-        this.add(title);
-        this.add(usernameInfo);
-        this.add(username);
-
-        this.add(passwordInfo);
-        this.add(passwordErrorField);
-        this.add(buttons);
+        GridBagConstraints center = new GridBagConstraints();
+        center.insets = new Insets(20, 24, 20, 24);
+        formPanel.add(form, center);
+        add(formPanel);
+        stateChanged();
     }
 
-    /**
-     * React to a button click that results in evt.
-     * @param evt the ActionEvent to react to
-     */
-    public void actionPerformed(ActionEvent evt) {
-        if (evt.getSource().equals(logOut) && logoutController != null) {
-            logoutController.execute();
+    private static void styleButton(JButton button, Color background, Color text) {
+        button.setFont(new Font("SansSerif", Font.BOLD, 14));
+        button.setBackground(background);
+        button.setForeground(text);
+        button.setOpaque(true);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(button.getPreferredSize().width, 42));
+    }
+
+    private void changePassword() {
+        if (changePasswordController == null) {
+            return;
+        }
+        char[] password = passwordInputField.getPassword();
+        try {
+            if (password.length == 0) {
+                passwordStatus.setForeground(ERROR);
+                passwordStatus.setText("Enter a new password.");
+                passwordInputField.requestFocusInWindow();
+                return;
+            }
+            changePasswordController.execute(loggedInViewModel.getState().getUsername(), new String(password));
+        } finally {
+            Arrays.fill(password, '\0');
         }
     }
 
@@ -142,7 +159,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         username.setText(state.getUsername());
         if (state.getUsername().isEmpty()) {
             passwordInputField.setText("");
-            passwordErrorField.setText("");
+            passwordStatus.setText(" ");
         }
     }
 
@@ -153,11 +170,12 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     public void passwordChanged() {
         LoggedInState state = loggedInViewModel.getState();
         if (state.getPasswordError() == null) {
-            JOptionPane.showMessageDialog(this, "password updated for " + state.getUsername());
             passwordInputField.setText("");
-        }
-        else {
-            JOptionPane.showMessageDialog(this, state.getPasswordError());
+            passwordStatus.setForeground(new Color(27, 107, 68));
+            passwordStatus.setText("Password updated.");
+        } else {
+            passwordStatus.setForeground(ERROR);
+            passwordStatus.setText(state.getPasswordError());
         }
     }
 }
