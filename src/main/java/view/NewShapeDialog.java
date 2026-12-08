@@ -1,22 +1,22 @@
 package view;
 
-import entity.CurveShapeEntity;
 import entity.TargetEntity;
 import interface_adapter.LaTeXTranslation.LaTeXController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import interface_adapter.LaTeXTranslation.LaTeXViewModelListener;
-import interface_adapter.ViewManagerModel;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.Arrays;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-public class NewShapeDialog extends JDialog implements PropertyChangeListener, LaTeXViewModelListener {
+public class NewShapeDialog extends JDialog implements PropertyChangeListener {
     private static final String[] SHAPES = {"Curve", "Function", "Line", "Straight"};
     private static final int LABEL_WIDTH = 95;
     private static final int DOUBLE_FIELD_WIDTH = 6;
@@ -82,12 +82,11 @@ public class NewShapeDialog extends JDialog implements PropertyChangeListener, L
         super(owner, "New Shape", true);
         this.controller = controller;
         this.viewModel = viewModel;
-        viewModel.addListeners(this);
 
         extras.put(SHAPES[0], curvePanel());
         extras.put(SHAPES[1], functionPanel());
         extras.put(SHAPES[2], linePanel());
-        extras.put(SHAPES[3], straightPanel());
+        extras.put(SHAPES[3], straightShapePanel());
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(new EmptyBorder(10, 12, 6, 12));
@@ -104,11 +103,11 @@ public class NewShapeDialog extends JDialog implements PropertyChangeListener, L
         addRow(form, 1, "Fill Colour:", hexPanel(fillField, "(blank = none)"));
         addRow(form, 2, "Line colour:", hexPanel(lineField, "(blank = default)"));
         addRow(form, 3, "Line style:", dashedBox);
-        addRow(form, 3, "Name:", wrap(nameField, "(optional)"));
+        addRow(form, 3, "Name:", withHint(nameField, "(optional)"));
 
         JButton ok = new JButton("OK");
         JButton cancel = new JButton("Cancel");
-        ok.addActionListener(e -> onOk());
+        ok.addActionListener(e -> submit());
         cancel.addActionListener(e -> dispose());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.add(cancel);
@@ -125,14 +124,39 @@ public class NewShapeDialog extends JDialog implements PropertyChangeListener, L
     }
 
     /**
-     * The function that shows the dialog box (blocks until closed.)
-     * @param owner the frame that owns this one
-     * @return The TargetEntity that was generated
+     * Passes raw text to the controller.
      */
-    public static TargetEntity show(Frame owner) {
-        NewShapeDialog d = new NewShapeDialog(owner);
-        d.setVisible(true);
-        return d.result;
+    private void submit() {
+        String shapeType = (String) shapeBox.getSelectedItem();
+        List<String[]> points = List.of();
+        List<String> numbers = List.of();
+        String equation = "";
+
+        switch (shapeType) {
+            case "Curve" -> {
+                points = List.<String[]>of(curveOrigin.raw());
+                numbers = List.of(curveR1.getText(), curveR2.getText(), curveAngle.getText());
+            }
+            case "Function" -> {
+                equation = funcEqn.getText();
+                numbers = List.of(xMin.getText(), xMax.getText());
+            }
+            case "Line" -> points = List.of(lineStart.raw(), lineEnd.raw());
+            case "Straight" -> points = Arrays.stream(shapePoints).map(PointField::raw).toList();
+        }
+
+        controller.createShape(shapeType, points, numbers, equation,
+                fillField.getText(), lineField.getText(), dashedBox.isSelected(), nameField.getText());
+    }
+
+    @Override
+    public void propertyChange(PropertyChangeEvent evt) {
+        switch (evt.getPropertyName()) {
+            case "error" -> JOptionPane.showMessageDialog(this, evt.getNewValue(),
+                    "Invalid input", JOptionPane.WARNING_MESSAGE);
+            case "cards" -> dispose();
+            default -> {}
+        }
     }
 
     /**
@@ -215,90 +239,5 @@ public class NewShapeDialog extends JDialog implements PropertyChangeListener, L
         JLabel h = new JLabel(text);
         h.setForeground(Color.GRAY);
         return h;
-    }
-
-    private static double num(JTextField f, String label) throws InputException {
-        try {
-            return Double.parseDouble(f.getText().trim());
-        } catch (NumberFormatException e) {
-            throw new InputException(label + " must be a number.");
-        }
-    }
-
-    private static double[] point(PointField p, String label) throws InputException {
-        try {
-            return new double[]{
-                    Double.parseDouble(p.x.getText().trim()),
-                    Double.parseDouble(p.y.getText().trim())
-            };
-        } catch (NumberFormatException e) {
-            throw new InputException(label + " needs numeric x and y values.");
-        }
-    }
-
-    /**
-     * Returns "#rrggbb", or null if the box is blank.
-     */
-    private static String colour(JTextField f, String label, String blankMeaning) throws InputException {
-        String v = f.getText().trim().replaceFirst("^#", "");
-        if (v.isEmpty()) return null;
-        if (!HEX.matcher(v).matches()) {
-            throw new InputException(label + " must be a 6-digit hex code (e.g. 3366ff), or blank for "
-                    + blankMeaning + ".");
-        }
-        return "#" + v;
-    }
-
-    private static JPanel wrap(JTextField f, String hint) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
-        p.add(f);
-        JLabel h = new JLabel(hint);
-        h.setForeground(Color.GRAY);
-        p.add(h);
-        return p;
-    }
-
-    private void onOk() {
-        try {
-            String shape = (String) shapeBox.getSelectedItem();
-            List<double[]> points = List.of();
-            double[] numbers = new double[0];
-            String equation = null;
-
-            switch (shape) {
-                case SHAPES[0] -> {
-                    points = List.of(point(curveOrigin, "Origin"));
-                    numbers = new double[]{
-                            num(curveR1, "Radius 1"), num(curveR2, "Radius 2"), num(curveAngle, "Angle")
-                    };
-                }
-                case SHAPES[1] -> {
-                    equation = funcEqn.getText().trim();
-                    if (equation.isEmpty()) throw new InputException("Please enter an equation.");
-                    double from = num(funcFrom, "From x");
-                    double to = num(funcTo, "To x");
-                    if (from >= to) throw new InputException("'From x' must be less than 'To x'.");
-                    numbers = new double[]{from, to};
-                }
-                case ShapeSpec.LINE -> points = List.of(point(lineStart, "Start"), point(lineEnd, "End"));
-                case ShapeSpec.STRAIGHT_SHAPE -> {
-                    List<double[]> pts = new java.util.ArrayList<>();
-                    for (int i = 0; i < 3; i++) pts.add(point(shapePoints[i], "Point " + (i + 1)));
-                    if (!shapePoints[3].isBlank()) pts.add(point(shapePoints[3], "Point 4"));
-                    points = pts;
-                }
-                default -> { }
-            }
-
-            String fill = colour(fillField, "Fill colour", "none");
-            String line = colour(lineField, "Line colour", "default");
-
-            result = new ShapeSpec(shape, points, numbers, equation, fill, line,
-                    dottedBox.isSelected(), nameField.getText().trim());
-            dispose();
-        } catch (InputException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Invalid input",
-                    JOptionPane.WARNING_MESSAGE);
-        }
     }
 }
