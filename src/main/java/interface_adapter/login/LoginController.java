@@ -25,4 +25,10 @@ public class LoginController {
 
         loginUseCaseInteractor.execute(loginInputData);
     }
+    /**
+     * Switches from the Login view to the Signup view.
+     */
+    public void switchToSignupView() {
+        loginUseCaseInteractor.switchToSignupView();
+    }
 }

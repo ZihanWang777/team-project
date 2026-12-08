@@ -151,6 +151,19 @@ public class AppBuilder {
         return this;
     }
 
+    public JFrame buildTikZMaker() {
+        if (saveDiagramView == null) {
+            throw new IllegalStateException(
+                    "Save Diagram use case must be added first."
+            );
+        }
+
+        BasePanel basePanel = new BasePanel();
+        basePanel.setSaveControls(saveDiagramView);
+
+        return basePanel;
+    }
+
     public AppBuilder addLogoutUseCase() {
         final LogoutOutputBoundary logoutOutputBoundary = new LogoutPresenter(viewManagerModel,
                 loggedInViewModel, loginViewModel);
@@ -168,6 +181,18 @@ public class AppBuilder {
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 
         application.add(cardPanel);
+
+        viewManagerModel.addListener(() -> {
+            if (LoggedInViewModel.VIEW_NAME.equals(
+                    viewManagerModel.getCurrentViewName())) {
+
+                JFrame tikzMaker = buildTikZMaker();
+                tikzMaker.setVisible(true);
+
+                application.dispose();
+            }
+        });
+
 
         viewManagerModel.setState(SignupViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
