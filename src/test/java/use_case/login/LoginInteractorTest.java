@@ -5,6 +5,9 @@ import entity.UserFactory;
 import entity.User;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class LoginInteractorTest {
@@ -103,5 +106,31 @@ class LoginInteractorTest {
 
         LoginInputBoundary interactor = new LoginInteractor(userRepository, failurePresenter);
         interactor.execute(inputData);
+    }
+
+    @Test
+    void routesToSignupThroughThePresenter() {
+        var switches = new ArrayList<String>();
+        LoginInteractor interactor = new LoginInteractor(new InMemoryUserDataAccessObject(),
+                new LoginOutputBoundary() {
+                    @Override
+                    public void switchToSignupView() {
+                        switches.add("signup");
+                    }
+
+                    @Override
+                    public void prepareSuccessView(LoginOutputData user) {
+                        fail("Unexpected login result");
+                    }
+
+                    @Override
+                    public void prepareFailView(String error) {
+                        fail(error);
+                    }
+                });
+
+        interactor.switchToSignupView();
+
+        assertEquals(List.of("signup"), switches);
     }
 }

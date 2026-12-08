@@ -5,6 +5,9 @@ import entity.UserFactory;
 import entity.User;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class SignupInteractorTest {
@@ -97,5 +100,60 @@ class SignupInteractorTest {
 
         SignupInputBoundary interactor = new SignupInteractor(userRepository, failurePresenter, new UserFactory());
         interactor.execute(inputData);
+    }
+
+    @Test
+    void rejectsEmptyUsernameAndPasswordBeforeSaving() {
+        var users = new InMemoryUserDataAccessObject();
+        var errors = new ArrayList<String>();
+        SignupInteractor interactor = new SignupInteractor(users, new SignupOutputBoundary() {
+            @Override
+            public void prepareSuccessView(SignupOutputData user) {
+                fail("Invalid credentials must not create a user");
+            }
+
+            @Override
+            public void prepareFailView(String error) {
+                errors.add(error);
+            }
+
+            @Override
+            public void switchToLoginView() {
+                fail("Validation must not navigate");
+            }
+        }, new UserFactory());
+
+        interactor.execute(new SignupInputData("ada", "", ""));
+        interactor.execute(new SignupInputData("", "secret", "secret"));
+
+        assertEquals(List.of("New password cannot be empty", "Username cannot be empty"), errors);
+        assertFalse(users.existsByName("ada"));
+        assertFalse(users.existsByName(""));
+    }
+
+    @Test
+    void routesBackToLoginThroughThePresenter() {
+        var switches = new ArrayList<String>();
+        SignupInteractor interactor = new SignupInteractor(new InMemoryUserDataAccessObject(),
+                new SignupOutputBoundary() {
+                    @Override
+                    public void prepareSuccessView(SignupOutputData user) {
+                        fail("Unexpected signup result");
+                    }
+
+                    @Override
+                    public void prepareFailView(String error) {
+                        fail(error);
+                    }
+
+                    @Override
+                    public void switchToLoginView() {
+                        switches.add("login");
+                    }
+                }, new UserFactory());
+
+        interactor.switchToLoginView();
+
+        assertEquals(List.of("login"), switches);
     }
 }

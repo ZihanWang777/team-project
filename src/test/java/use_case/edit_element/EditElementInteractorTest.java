@@ -5,6 +5,9 @@ import entity.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.LaTeXTranslation.CurveShapeInputData;
+import use_case.LaTeXTranslation.FunctionInputData;
+import use_case.LaTeXTranslation.LaTeXInputData;
+import use_case.LaTeXTranslation.LineInputData;
 import use_case.LaTeXTranslation.StraightShapeInputData;
 import use_case.make_diagram.MakeDiagramInputBoundary;
 
@@ -260,5 +263,61 @@ class EditElementInteractorTest {
 
         assertEquals("Not a valid choice!", presenter.failMessage);
         assertEquals(0, diagram.listCalls);
+    }
+
+    @Test
+    void unchangedFunctionIsRejectedButChangingItsDomainRefreshesTheDiagram() {
+        var original = new FunctionEntity("plot", "solid", "#000000", "x", 0, 1);
+        storage.add(original);
+
+        interactor.executeEdit(new EditElementInputData(2,
+                new FunctionInputData("plot", "solid", "#000000", "x", "0", "1")));
+        assertEquals("Please change at least one field before saving.", presenter.failMessage);
+        assertSame(original, storage.getElement(2));
+        assertEquals(0, diagram.listCalls);
+
+        interactor.executeEdit(new EditElementInputData(2,
+                new FunctionInputData("plot", "solid", "#000000", "x", "0", "2")));
+        var updated = assertInstanceOf(FunctionEntity.class, storage.getElement(2));
+        assertEquals(2, updated.getXMax());
+        assertSame(updated, diagram.lastList.get(2));
+        assertEquals(1, diagram.listCalls);
+        assertNotNull(presenter.success);
+    }
+
+    @Test
+    void unchangedLineIsRejectedButMovingItsControlPointRefreshesTheDiagram() {
+        var original = new LineEntity("line", "solid", "#000000",
+                new ArrayList<>(List.of(new CoordinatePair(0, 0), new CoordinatePair(4, 0))),
+                new ArrayList<>(List.of(new CoordinatePair(2, 1))));
+        storage.add(original);
+        var endpoints = List.of("(0,0)", "(4,0)");
+
+        interactor.executeEdit(new EditElementInputData(2,
+                new LineInputData("line", "solid", "#000000", endpoints, List.of("(2,1)"))));
+        assertEquals("Please change at least one field before saving.", presenter.failMessage);
+        assertSame(original, storage.getElement(2));
+        assertEquals(0, diagram.listCalls);
+
+        interactor.executeEdit(new EditElementInputData(2,
+                new LineInputData("line", "solid", "#000000", endpoints, List.of("(2,3)"))));
+        var updated = assertInstanceOf(LineEntity.class, storage.getElement(2));
+        assertEquals(List.of(new CoordinatePair(2, 3)), updated.getMidPoints());
+        assertSame(updated, diagram.lastList.get(2));
+        assertEquals(1, diagram.listCalls);
+        assertNotNull(presenter.success);
+    }
+
+    @Test
+    void unsupportedShapeInputLeavesStorageAndDiagramUntouched() {
+        TargetEntity original = storage.getElement(0);
+        var unsupported = new LaTeXInputData("other", "solid", "#000000", null) { };
+
+        interactor.executeEdit(new EditElementInputData(0, unsupported));
+
+        assertEquals("unknown entity type", presenter.failMessage);
+        assertSame(original, storage.getElement(0));
+        assertEquals(0, diagram.listCalls);
+        assertNull(presenter.success);
     }
 }
