@@ -5,6 +5,7 @@ import use_case.save_diagram.SaveDiagramInteractor;
 import interface_adapter.save_diagram.SaveDiagramController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import view.SaveDiagramView;
+import view.BasePanel;
 import data_access.FileUserDataAccessObject;
 import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
@@ -43,6 +44,7 @@ public class AppBuilder {
     private final LaTeXViewModel latexViewModel = new LaTeXViewModel();
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
+    private SaveDiagramView saveDiagramView;
     final UserFactory userFactory = new UserFactory();
     final ViewManagerModel viewManagerModel = new ViewManagerModel();
     ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
@@ -133,12 +135,13 @@ public class AppBuilder {
         SaveDiagramController controller =
                 new SaveDiagramController(interactor);
 
-        SaveDiagramView saveView =
-                new SaveDiagramView(controller);
+        saveDiagramView = new SaveDiagramView(controller);
 
-        saveView.connectToLaTeXViewModel(latexViewModel);
+        saveDiagramView.connectToLaTeXViewModel(latexViewModel);
 
-        cardPanel.add(saveView, "saveDiagram");
+        cardPanel.add(saveDiagramView, "saveDiagram");
+        BasePanel basePanel = new BasePanel();
+        basePanel.setSaveControls(saveDiagramView);
 
         loggedInView.setOpenSaveDiagramAction(() -> {
             viewManagerModel.setState("saveDiagram");
