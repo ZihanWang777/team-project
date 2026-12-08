@@ -6,14 +6,18 @@ import use_case.LaTeXTranslation.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import use_case.make_diagram.MakeDiagramInputBoundary;
 
 public class EditElementInteractor implements EditElementInputBoundary{
     private final EditElementDataAccessInterface dataAccess;
     private final EditElementOutputBoundary presenter;
+    private final MakeDiagramInputBoundary makeDiagram;
 
-    public EditElementInteractor(EditElementDataAccessInterface dataAccess, EditElementOutputBoundary presenter){
+    public EditElementInteractor(EditElementDataAccessInterface dataAccess, EditElementOutputBoundary presenter,
+                                 MakeDiagramInputBoundary makeDiagram){
         this.dataAccess = dataAccess;
         this.presenter = presenter;
+        this.makeDiagram = makeDiagram;
     }
 
     @Override
@@ -36,6 +40,7 @@ public class EditElementInteractor implements EditElementInputBoundary{
         }
 
         dataAccess.replace(inputData.getIndex(), newShape);
+        makeDiagram.execute(dataAccess.getAllElements());
         EditElementOutputData outputData = new EditElementOutputData(inputData.getIndex(), dataAccess.getAllElements(),
                 false);
         presenter.prepareSuccessView(outputData);
@@ -99,6 +104,7 @@ public class EditElementInteractor implements EditElementInputBoundary{
             return;
         }
         dataAccess.delete(index);
+        makeDiagram.execute(dataAccess.getAllElements());
         EditElementOutputData outputData = new EditElementOutputData(index, dataAccess.getAllElements(), true);
         presenter.prepareSuccessView(outputData);
     }

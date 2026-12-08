@@ -1,27 +1,24 @@
 package data_access;
 
+import entity.TargetEntity;
 import entity.User;
 import entity.UserFactory;
 import use_case.change_password.ChangePasswordUserDataAccessInterface;
+import use_case.edit_element.EditElementDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
-import use_case.make_diagram.MakeDiagramDataAccessInterface;
-import use_case.make_diagram.MakeDiagramUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 
 import java.io.*;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 /**
  * DAO for user data implemented using a File to persist the data.
  */
 public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
                                                  LoginUserDataAccessInterface,
-                                                 MakeDiagramUserDataAccessInterface,
                                                  ChangePasswordUserDataAccessInterface,
-                                                 LogoutUserDataAccessInterface{
+                                                 LogoutUserDataAccessInterface, EditElementDataAccessInterface {
 
     private static final String HEADER = "username,password";
 
@@ -123,5 +120,29 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         // Replace the User object in the map
         accounts.put(user.getName(), user);
         save();
+    }
+
+    private List<TargetEntity> currentShapes() {
+        return accounts.get(currentUsername).getEntities();
+    }
+
+    @Override
+    public TargetEntity getElement(int index) {
+        return currentShapes().get(index);
+    }
+
+    @Override
+    public List<TargetEntity> getAllElements() {
+        return new ArrayList<>(currentShapes());
+    }
+
+    @Override
+    public void delete(int index) {
+        currentShapes().remove(index);
+    }
+
+    @Override
+    public void replace(int index, TargetEntity newShape) {
+        currentShapes().set(index, newShape);
     }
 }
