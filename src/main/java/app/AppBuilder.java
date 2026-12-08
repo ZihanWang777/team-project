@@ -10,6 +10,7 @@ import use_case.save_diagram.SaveDiagramInteractor;
 import interface_adapter.save_diagram.SaveDiagramController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import view.SaveDiagramView;
+import view.NewShapeDialog;
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryShapeDataAccessObject;
 import entity.UserFactory;
@@ -52,6 +53,8 @@ import interface_adapter.LaTeXTranslation.LaTeXPresenter;
 import use_case.LaTeXTranslation.LaTeXInteractor;
 import use_case.LaTeXTranslation.LaTeXInputBoundary;
 import use_case.LaTeXTranslation.LaTeXOutputBoundary;
+import use_case.LaTeXTranslation.LaTeXTranslationHelpers;
+import use_case.save_diagram.DiagramTikZAssembler;
 import use_case.make_diagram.MakeDiagramInputBoundary;
 import entity.TargetEntity;
 
@@ -158,21 +161,6 @@ public class AppBuilder {
         final EditElementOutputBoundary editElementOutputBoundary =
                 new EditElementPresenter(editElementViewModel);
 
-        // Temporary placeholder until MakeDiagram is connected
-        final MakeDiagramInputBoundary makeDiagramPlaceholder =
-                new MakeDiagramInputBoundary() {
-
-                    @Override
-                    public void execute(TargetEntity entity) {
-                        // TODO: Connect MakeDiagram
-                    }
-
-                    @Override
-                    public void execute(java.util.List<TargetEntity> entities) {
-                        // TODO: Connect MakeDiagram
-                    }
-                };
-
         final EditElementInputBoundary editElementInteractor =
                 new EditElementInteractor(
                         userDataAccessObject,
@@ -214,11 +202,17 @@ public class AppBuilder {
         LaTeXOutputBoundary presenter =
                 new LaTeXPresenter(latexViewModel);
 
-        latexInteractor = new LaTeXInteractor(presenter);
+        latexInteractor = new LaTeXInteractor(
+                presenter,
+                userDataAccessObject
+        );
         latexController = new LaTeXController(latexInteractor);
+        loggedInView.setCreateShapeAction(() ->
+                NewShapeDialog.show(loggedInView, latexController, latexViewModel));
 
         return this;
     }
+
 
     public AppBuilder addSaveDiagramUseCase() {
         LocalDiagramFileDataAccessObject dao =
@@ -235,6 +229,26 @@ public class AppBuilder {
 
         saveView.connectToLaTeXViewModel(latexViewModel);
 
+        saveView.setDiagramCodeSupplier(() -> {
+            java.util.List<String> codes = getCurrentShapeCodes();
+            return codes.isEmpty() ? "" : new DiagramTikZAssembler().assemble(codes);
+        });
+        DiagramFileDataAccessObject previewFiles = new DiagramFileDataAccessObject();
+        saveView.setPreviewExporter(() -> {
+            java.util.List<String> codes = getCurrentShapeCodes();
+            if (codes.isEmpty()) {
+                return null;
+            }
+            return () -> {
+                previewFiles.regenerate(codes);
+                return previewFiles.toPreview();
+            };
+        });
+
+        saveView.setBackAction(() -> {
+            viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
         cardPanel.add(saveView, "saveDiagram");
 
         loggedInView.setOpenSaveDiagramAction(() -> {
@@ -243,6 +257,18 @@ public class AppBuilder {
         });
 
         return this;
+    }
+
+
+    private java.util.List<String> getCurrentShapeCodes() {
+        String username = userDataAccessObject.getCurrentUsername();
+        entity.User user = username == null ? null : userDataAccessObject.get(username);
+        if (user == null) {
+            return java.util.List.of();
+        }
+        return user.getEntities().stream()
+                .map(entity -> LaTeXTranslationHelpers.convert(entity).getLatexCode())
+                .toList();
     }
 
     public AppBuilder addLogoutUseCase() {

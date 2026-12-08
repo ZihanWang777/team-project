@@ -1,7 +1,7 @@
 package use_case.LaTeXTranslation;
 
 import entity.*;
-
+import use_case.make_diagram.MakeDiagramUserDataAccessInterface;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +10,7 @@ import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.*;
 
 public class LaTeXInteractor implements LaTeXInputBoundary{
     private final LaTeXOutputBoundary presenter;
+    private final MakeDiagramUserDataAccessInterface userDB;
 
     @Override
     public void execute(LaTeXInputData e) {
@@ -35,6 +36,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             FunctionEntity f = new FunctionEntity(fi.getName(), fi.getSolid(), fi.getColor(), fi.getFunction(),
                     fi.getXMin(), fi.getXMax());
             LaTeXOutputData code = convert(f);
+            addToCurrentUser(f);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -53,6 +55,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             StraightShapeEntity s = new StraightShapeEntity(si.getName(), si.getSolid(), si.getColor(),
                     si.getFillColor(), cps);
             LaTeXOutputData code = convert(s);
+            addToCurrentUser(s);
             presenter.prepareSuccessView(code);
         } catch (IllegalArgumentException e) {
             presenter.prepareFailView(e.getMessage());
@@ -68,6 +71,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
                     ci.getFillColor(), cp, Double.parseDouble(ci.getXRadius()),
                     Double.parseDouble(ci.getYRadius()), Double.parseDouble(ci.getDegree()));
             LaTeXOutputData code = convert(c);
+            addToCurrentUser(c);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -91,6 +95,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             }
             LineEntity l = new LineEntity(li.getName(), li.getSolid(), li.getColor(), eps, mps);
             LaTeXOutputData code = convert(l);
+            addToCurrentUser(l);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -98,6 +103,17 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         }
     }
 
+
+    private void addToCurrentUser(TargetEntity entity) {
+        if (userDB == null) {
+            return;
+        }
+        String username = userDB.getCurrentUsername();
+        User user = username == null ? null : userDB.get(username);
+        if (user != null) {
+            user.setEntities(entity);
+        }
+    }
 
     //helper for styleCode, translate rgb data into code string
     static String tikzColor(RGBColor c) {
@@ -251,8 +267,13 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         }
         return result;
     }
-
     public LaTeXInteractor(LaTeXOutputBoundary presenter) {
+        this(presenter, null);
+    }
+    public LaTeXInteractor(
+            LaTeXOutputBoundary presenter,
+            MakeDiagramUserDataAccessInterface userDB) {
         this.presenter = presenter;
+        this.userDB = userDB;
     }
 }

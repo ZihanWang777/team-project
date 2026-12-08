@@ -31,6 +31,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     private final JButton changePassword;
 
     private Runnable openSaveDiagramAction;
+    private Runnable createShapeAction;
 
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
         this.loggedInViewModel = loggedInViewModel;
@@ -52,12 +53,29 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         changePassword = new JButton("Change Password");
         buttons.add(changePassword);
 
+        JButton createShapeButton = new JButton("Create Shape");
+        createShapeButton.addActionListener(e -> {
+            if (createShapeAction != null) {
+                createShapeAction.run();
+            }
+        });
+        buttons.add(createShapeButton);
+
         JButton openSaveButton = new JButton("Open Save Diagram");
         buttons.add(openSaveButton);
 
         openSaveButton.addActionListener(e -> {
             if (openSaveDiagramAction != null) {
                 openSaveDiagramAction.run();
+            }
+        });
+
+        getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke("control S"), "openSaveDiagram");
+        getActionMap().put("openSaveDiagram", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                openSaveButton.doClick();
             }
         });
 
@@ -117,8 +135,13 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
      * @param evt the ActionEvent to react to
      */
     public void actionPerformed(ActionEvent evt) {
-        // TODO: execute the logout use case through the Controller
-        System.out.println("Click " + evt.getActionCommand());
+        if (evt.getSource() == logOut && logoutController != null) {
+            logoutController.execute();
+        }
+    }
+
+    public void setCreateShapeAction(Runnable action) {
+        this.createShapeAction = action;
     }
 
     public void setOpenSaveDiagramAction(Runnable action) {
@@ -130,7 +153,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     }
 
     public void setLogoutController(LogoutController logoutController) {
-        // TODO: save the logout controller in the instance variable.
+        this.logoutController = logoutController;
     }
 
     /**
@@ -140,6 +163,10 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     public void stateChanged() {
         LoggedInState state = loggedInViewModel.getState();
         username.setText(state.getUsername());
+        if (state.getUsername().isEmpty()) {
+            passwordInputField.setText("");
+            passwordErrorField.setText("");
+        }
     }
 
     /**

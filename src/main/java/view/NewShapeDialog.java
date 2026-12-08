@@ -1,16 +1,17 @@
 package view;
 
-import entity.CurveShapeEntity;
+import interface_adapter.LaTeXTranslation.LaTeXController;
+import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import entity.TargetEntity;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.util.regex.Pattern;
+import java.util.ArrayList;
+import java.util.List;
 
 public class NewShapeDialog extends JDialog {
     private static final String[] SHAPES = {"Curve", "Function", "Line", "Straight"};
-    private static final Pattern HEX = Pattern.compile("^[0-9a-fA-F]{6}$");
 
     private final JComboBox<String> shapeBox = new JComboBox<>(SHAPES);
     private final JTextField fillField = new JTextField(7);
@@ -47,6 +48,97 @@ public class NewShapeDialog extends JDialog {
         NewShapeDialog d = new NewShapeDialog(owner);
         d.setVisible(true);
         return d.result;
+    }
+
+    public static void show(Component owner, LaTeXController controller, LaTeXViewModel viewModel) {
+        JComboBox<String> types = new JComboBox<>(SHAPES);
+        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
+        JTextField name = new JTextField(12);
+        JTextField lineColor = new JTextField(12);
+        JTextField fillColor = new JTextField(12);
+        JCheckBox dashed = new JCheckBox("Dashed");
+        JPanel geometry = new JPanel(new GridLayout(0, 2, 6, 6));
+        List<JTextField> fields = new ArrayList<>();
+
+        form.add(new JLabel("Type"));
+        form.add(types);
+        form.add(new JLabel("Name"));
+        form.add(name);
+        form.add(new JLabel("Line colour (hex)"));
+        form.add(lineColor);
+        form.add(new JLabel("Fill colour (hex)"));
+        form.add(fillColor);
+        form.add(new JLabel("Line style"));
+        form.add(dashed);
+
+        Runnable updateGeometry = () -> {
+            geometry.removeAll();
+            fields.clear();
+            String[] labels = switch ((String) types.getSelectedItem()) {
+                case "Curve" -> new String[]{"Centre X", "Centre Y", "X radius", "Y radius", "Angle"};
+                case "Function" -> new String[]{"Expression in x", "Minimum X", "Maximum X"};
+                case "Line" -> new String[]{"Start X", "Start Y", "End X", "End Y"};
+                default -> new String[]{"First X", "First Y", "Second X", "Second Y",
+                        "Third X", "Third Y", "Fourth X (optional)", "Fourth Y (optional)"};
+            };
+            for (String label : labels) {
+                JTextField field = new JTextField(12);
+                geometry.add(new JLabel(label));
+                geometry.add(field);
+                fields.add(field);
+            }
+            geometry.revalidate();
+            geometry.repaint();
+            Window window = SwingUtilities.getWindowAncestor(geometry);
+            if (window != null) {
+                window.pack();
+            }
+        };
+        types.addActionListener(event -> updateGeometry.run());
+        updateGeometry.run();
+
+        JPanel content = new JPanel(new BorderLayout(0, 8));
+        content.add(form, BorderLayout.NORTH);
+        content.add(geometry, BorderLayout.CENTER);
+
+        while (JOptionPane.showConfirmDialog(owner, content, "Create Shape",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            String type = (String) types.getSelectedItem();
+            List<String> values = fields.stream().map(field -> field.getText().trim()).toList();
+            List<String[]> points = new ArrayList<>();
+            List<String> numbers = List.of();
+            String equation = "";
+            switch (type) {
+                case "Curve" -> {
+                    points.add(new String[]{values.get(0), values.get(1)});
+                    numbers = values.subList(2, 5);
+                }
+                case "Function" -> {
+                    equation = values.get(0);
+                    numbers = values.subList(1, 3);
+                }
+                default -> {
+                    for (int index = 0; index < values.size(); index += 2) {
+                        points.add(new String[]{values.get(index), values.get(index + 1)});
+                    }
+                }
+            }
+
+            String error;
+            try {
+                controller.createShape(type, points, numbers, equation, fillColor.getText(),
+                        lineColor.getText(), dashed.isSelected(), name.getText());
+                error = viewModel.getState().getErrorMessage();
+                if (error == null) {
+                    return;
+                }
+            } catch (NumberFormatException e) {
+                error = "Enter a valid number in each required numeric field.";
+            } catch (IllegalArgumentException e) {
+                error = e.getMessage();
+            }
+            JOptionPane.showMessageDialog(owner, error, "Invalid Shape", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private static void addRow(JPanel p, int row, String label, JComponent comp) {
