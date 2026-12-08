@@ -9,7 +9,7 @@ import data_access.LocalDiagramFileDataAccessObject;
 import use_case.save_diagram.SaveDiagramInteractor;
 import interface_adapter.save_diagram.SaveDiagramController;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
-import view.SaveDiagramView;
+import view.*;
 import data_access.FileUserDataAccessObject;
 import data_access.InMemoryShapeDataAccessObject;
 import entity.UserFactory;
@@ -43,10 +43,6 @@ import use_case.logout.LogoutOutputBoundary;
 import use_case.signup.SignupInputBoundary;
 import use_case.signup.SignupInteractor;
 import use_case.signup.SignupOutputBoundary;
-import view.LoggedInView;
-import view.LoginView;
-import view.SignupView;
-import view.ViewManager;
 import interface_adapter.LaTeXTranslation.LaTeXController;
 import interface_adapter.LaTeXTranslation.LaTeXPresenter;
 import use_case.LaTeXTranslation.LaTeXInteractor;
@@ -86,6 +82,7 @@ public class AppBuilder {
     private SaveDiagramView saveDiagramView;
     private LaTeXInputBoundary latexInteractor;
     private LaTeXController latexController;
+    private BasePanel basePanel;
 
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
@@ -109,6 +106,21 @@ public class AppBuilder {
         loggedInViewModel = new LoggedInViewModel();
         loggedInView = new LoggedInView(loggedInViewModel);
         cardPanel.add(loggedInView, LoggedInViewModel.VIEW_NAME);
+        return this;
+    }
+
+    public AppBuilder addBaseView() {
+        basePanel = new BasePanel();
+        cardPanel.add(basePanel, BasePanel.VIEW_NAME);
+        loggedInView.setOpenEditorAction(() -> {
+            viewManagerModel.setState(BasePanel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        // the editor's Change Password button opens the account screen, which has the password box
+        basePanel.setChangePasswordAction(() -> {
+            viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
         return this;
     }
 
@@ -216,6 +228,7 @@ public class AppBuilder {
 
         latexInteractor = new LaTeXInteractor(presenter);
         latexController = new LaTeXController(latexInteractor);
+        basePanel.setLaTeXController(latexController);
 
         return this;
     }
@@ -235,12 +248,7 @@ public class AppBuilder {
 
         saveView.connectToLaTeXViewModel(latexViewModel);
 
-        cardPanel.add(saveView, "saveDiagram");
-
-        loggedInView.setOpenSaveDiagramAction(() -> {
-            viewManagerModel.setState("saveDiagram");
-            viewManagerModel.notifyViewChanged();
-        });
+        basePanel.setSaveControls(saveView);
 
         return this;
     }
@@ -254,6 +262,7 @@ public class AppBuilder {
 
         final LogoutController logoutController = new LogoutController(logoutInteractor);
         loggedInView.setLogoutController(logoutController);
+        basePanel.setLogOutAction(logoutController::execute);
         return this;
     }
 

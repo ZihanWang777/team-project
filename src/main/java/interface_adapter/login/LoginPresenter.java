@@ -1,5 +1,6 @@
 package interface_adapter.login;
 
+import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.logged_in.LoggedInState;
 import interface_adapter.logged_in.LoggedInViewModel;
@@ -36,7 +37,7 @@ public class LoginPresenter implements LoginOutputBoundary {
         this.loginViewModel.notifyStateChanged();
 
         // switch to the logged in view
-        this.viewManagerModel.setState(LoggedInViewModel.VIEW_NAME);
+        this.viewManagerModel.setState(LaTeXViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }
 

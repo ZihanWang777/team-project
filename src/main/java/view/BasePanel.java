@@ -1,12 +1,14 @@
 package view;
 
 import interface_adapter.LaTeXTranslation.LaTeXController;
+import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
-public class BasePanel extends JFrame {
+public class BasePanel extends JPanel {
+    public static final String VIEW_NAME = LaTeXViewModel.VIEW_NAME;
     static class ImagePanel extends JPanel {
         private BufferedImage image;
 
@@ -36,10 +38,13 @@ public class BasePanel extends JFrame {
 
     private final JButton createShapeButton =
             new JButton("Create Shape");
+    private final JButton changePasswordButton = new JButton("Change Password");
+    private final JButton logOutButton = new JButton("Log Out");
+    private Runnable changePasswordAction;
+    private Runnable logOutAction;
 
     public BasePanel() {
-        super("Base Panel");
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        super(new BorderLayout());
 
         entitiesBar.setLayout(new BoxLayout(entitiesBar, BoxLayout.Y_AXIS));
 
@@ -56,13 +61,24 @@ public class BasePanel extends JFrame {
         add(preview, BorderLayout.CENTER);
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         topPanel.add(createShapeButton);
+        topPanel.add(changePasswordButton);
+        topPanel.add(logOutButton);
 
         add(topPanel, BorderLayout.NORTH);
 
         createShapeButton.addActionListener(e -> openNewShapeDialog());
+        changePasswordButton.addActionListener(e -> {
+            if (changePasswordAction != null) {
+                changePasswordAction.run();
+            }
+        });
+        logOutButton.addActionListener(e -> {
+            if (logOutAction != null) {
+                logOutAction.run();
+            }
+        });
 
-        setSize(1000, 650);
-        setLocationRelativeTo(null);
+        setPreferredSize(new Dimension(1000, 650));
     }
 
     private void openNewShapeDialog() {
@@ -76,7 +92,7 @@ public class BasePanel extends JFrame {
             return;
         }
 
-        NewShapeDialog.show(this);
+        NewShapeDialog.show((Frame) SwingUtilities.getWindowAncestor(this));
     }
 
 
@@ -95,4 +111,15 @@ public class BasePanel extends JFrame {
     public void setLaTeXController(LaTeXController controller) {
         this.latexController = controller;
     }
+
+    /** What the Change Password button does (AppBuilder sets it: open the account screen). */
+    public void setChangePasswordAction(Runnable action) {
+        this.changePasswordAction = action;
+    }
+
+    /** What the Log Out button does (AppBuilder sets it: run the logout use case). */
+    public void setLogOutAction(Runnable action) {
+        this.logOutAction = action;
+    }
+
 }

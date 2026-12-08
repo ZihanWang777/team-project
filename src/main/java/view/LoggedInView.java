@@ -30,7 +30,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     private final JTextField passwordInputField = new JTextField(15);
     private final JButton changePassword;
 
-    private Runnable openSaveDiagramAction;
+    private Runnable openEditorAction;
 
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
         this.loggedInViewModel = loggedInViewModel;
@@ -52,12 +52,11 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
         changePassword = new JButton("Change Password");
         buttons.add(changePassword);
 
-        JButton openSaveButton = new JButton("Open Save Diagram");
-        buttons.add(openSaveButton);
-
-        openSaveButton.addActionListener(e -> {
-            if (openSaveDiagramAction != null) {
-                openSaveDiagramAction.run();
+        JButton openEditorButton = new JButton("Back to Editor");
+        buttons.add(openEditorButton);
+        openEditorButton.addActionListener(e -> {
+            if (openEditorAction != null) {
+                openEditorAction.run();
             }
         });
 
@@ -117,12 +116,13 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
      * @param evt the ActionEvent to react to
      */
     public void actionPerformed(ActionEvent evt) {
-        // TODO: execute the logout use case through the Controller
-        System.out.println("Click " + evt.getActionCommand());
+        if (evt.getSource().equals(logOut) && logoutController != null) {
+            logoutController.execute();
+        }
     }
 
-    public void setOpenSaveDiagramAction(Runnable action) {
-        this.openSaveDiagramAction = action;
+    public void setOpenEditorAction(Runnable action) {
+        this.openEditorAction = action;
     }
 
     public void setChangePasswordController(ChangePasswordController changePasswordController) {
@@ -130,7 +130,7 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     }
 
     public void setLogoutController(LogoutController logoutController) {
-        // TODO: save the logout controller in the instance variable.
+        this.logoutController = logoutController;
     }
 
     /**
