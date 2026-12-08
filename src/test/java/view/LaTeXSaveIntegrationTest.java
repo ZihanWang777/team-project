@@ -1,18 +1,23 @@
 
 package view;
 
-import data_access.InMemoryUserDataAccessObject;
+import data_access.FileUserDataAccessObject;
 import data_access.LocalDiagramFileDataAccessObject;
-import entity.TargetEntity;
 import entity.User;
+import entity.UserFactory;
 import interface_adapter.LaTeXTranslation.LaTeXPresenter;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import interface_adapter.save_diagram.SaveDiagramController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.LaTeXTranslation.CurveShapeInputData;
+import use_case.LaTeXTranslation.FunctionInputData;
+import use_case.LaTeXTranslation.LaTeXInputData;
 import use_case.LaTeXTranslation.LaTeXInteractor;
+import use_case.LaTeXTranslation.LaTeXTranslationHelpers;
 import use_case.LaTeXTranslation.LineInputData;
-import use_case.make_diagram.MakeDiagramInputBoundary;
+import use_case.LaTeXTranslation.StraightShapeInputData;
+import use_case.save_diagram.DiagramTikZAssembler;
 import use_case.save_diagram.SaveDiagramInteractor;
 
 import java.lang.reflect.Field;
@@ -173,5 +178,47 @@ class LaTeXSaveIntegrationTest {
         String savedCode = Files.readString(outputFile);
 
         assertEquals(generatedCode, savedCode);
+    }
+
+    @Test
+    void testTranslateAndSaveCurrentUsersShapes() throws Exception {
+        UserFactory factory = new UserFactory();
+        FileUserDataAccessObject users =
+                new FileUserDataAccessObject(tempDir.resolve("users.csv").toString(), factory);
+        User user = factory.create("artist", "password");
+        users.save(user);
+        users.setCurrentUsername(user.getName());
+
+        LaTeXViewModel viewModel = new LaTeXViewModel();
+        LaTeXInteractor translator = new LaTeXInteractor(new LaTeXPresenter(viewModel), users);
+        List<LaTeXInputData> shapes = List.of(
+                new LineInputData("Line", "solid", "#FF0000", List.of("(0,0)", "(3,2)"), List.of()),
+                new FunctionInputData("Function", "solid", "#FF0000", "x", "0", "2"),
+                new StraightShapeInputData("Triangle", "solid", "#FF0000", "#FFFFFF",
+                        List.of("(0,0)", "(1,0)", "(1,1)")),
+                new CurveShapeInputData("Ellipse", "solid", "#FF0000", "#FFFFFF", "(0,0)", "2", "1", "0")
+        );
+
+        List<String> translatedCodes = shapes.stream().map(shape -> {
+            translator.execute(shape);
+            String code = viewModel.getState().getLatexCode();
+            assertNotNull(code, viewModel.getState().getErrorMessage());
+            return code;
+        }).toList();
+
+        List<String> storedCodes = users.get(user.getName()).getEntities().stream()
+                .map(entity -> LaTeXTranslationHelpers.convert(entity).getLatexCode())
+                .toList();
+        assertEquals(translatedCodes, storedCodes);
+
+        String diagram = new DiagramTikZAssembler().assemble(storedCodes);
+        Path output = tempDir.resolve("full-diagram.tex");
+        SaveDiagramController controller =
+                new SaveDiagramController(new SaveDiagramInteractor(new LocalDiagramFileDataAccessObject()));
+        controller.saveStandalone(diagram, output.toString());
+
+        assertEquals("\\documentclass{standalone}\n\\usepackage{tikz}\n\\begin{document}\n"
+                + "\\begin{tikzpicture}\n" + String.join("\n", translatedCodes)
+                + "\n\\end{tikzpicture}\n\\end{document}\n", Files.readString(output));
     }
 }

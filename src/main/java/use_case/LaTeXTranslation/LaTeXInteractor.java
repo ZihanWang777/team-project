@@ -1,7 +1,7 @@
 package use_case.LaTeXTranslation;
 
 import entity.*;
-
+import use_case.make_diagram.MakeDiagramUserDataAccessInterface;
 
 import use_case.make_diagram.MakeDiagramInputBoundary;
 
@@ -12,8 +12,7 @@ import static use_case.LaTeXTranslation.LaTeXTranslationHelpers.*;
 
 public class LaTeXInteractor implements LaTeXInputBoundary{
     private final LaTeXOutputBoundary presenter;
-    private final LaTeXUserDataAccessInterface userDataAccess;
-    private final MakeDiagramInputBoundary makeDiagram;
+    private final MakeDiagramUserDataAccessInterface userDB;
 
     @Override
     public void execute(LaTeXInputData e) {
@@ -39,7 +38,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             FunctionEntity f = new FunctionEntity(fi.getName(), fi.getSolid(), fi.getColor(), fi.getFunction(),
                     fi.getXMin(), fi.getXMax());
             LaTeXOutputData code = convert(f);
-            addToDiagram(f);
+            addToCurrentUser(f);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -58,7 +57,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             StraightShapeEntity s = new StraightShapeEntity(si.getName(), si.getSolid(), si.getColor(),
                     si.getFillColor(), cps);
             LaTeXOutputData code = convert(s);
-            addToDiagram(s);
+            addToCurrentUser(s);
             presenter.prepareSuccessView(code);
         } catch (IllegalArgumentException e) {
             presenter.prepareFailView(e.getMessage());
@@ -74,7 +73,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
                     ci.getFillColor(), cp, Double.parseDouble(ci.getXRadius()),
                     Double.parseDouble(ci.getYRadius()), Double.parseDouble(ci.getDegree()));
             LaTeXOutputData code = convert(c);
-            addToDiagram(c);
+            addToCurrentUser(c);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -98,7 +97,7 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
             }
             LineEntity l = new LineEntity(li.getName(), li.getSolid(), li.getColor(), eps, mps);
             LaTeXOutputData code = convert(l);
-            addToDiagram(l);
+            addToCurrentUser(l);
             presenter.prepareSuccessView(code);
         }
         catch (IllegalArgumentException e) {
@@ -107,12 +106,15 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
     }
 
 
-    //helper of all execute: keep the new shape in the signed-in user's list, then redraw the whole diagram
-    //only called after convert worked, so a shape with an error never gets into the list
-    private void addToDiagram(TargetEntity shape) {
-        User user = userDataAccess.get(userDataAccess.getCurrentUsername());
-        user.setEntities(shape);
-        makeDiagram.execute(new ArrayList<>(user.getEntities()));
+    private void addToCurrentUser(TargetEntity entity) {
+        if (userDB == null) {
+            return;
+        }
+        String username = userDB.getCurrentUsername();
+        User user = username == null ? null : userDB.get(username);
+        if (user != null) {
+            user.setEntities(entity);
+        }
     }
 
     //helper for styleCode, translate rgb data into code string
@@ -267,11 +269,13 @@ public class LaTeXInteractor implements LaTeXInputBoundary{
         }
         return result;
     }
-
-    public LaTeXInteractor(LaTeXOutputBoundary presenter, LaTeXUserDataAccessInterface userDataAccess,
-                           MakeDiagramInputBoundary makeDiagram) {
+    public LaTeXInteractor(LaTeXOutputBoundary presenter) {
+        this(presenter, null);
+    }
+    public LaTeXInteractor(
+            LaTeXOutputBoundary presenter,
+            MakeDiagramUserDataAccessInterface userDB) {
         this.presenter = presenter;
-        this.userDataAccess = userDataAccess;
-        this.makeDiagram = makeDiagram;
+        this.userDB = userDB;
     }
 }

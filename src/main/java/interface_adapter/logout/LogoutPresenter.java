@@ -13,13 +13,13 @@ import use_case.logout.LogoutOutputData;
  */
 public class LogoutPresenter implements LogoutOutputBoundary {
 
-    private LoggedInViewModel loggedInViewModel;
-    private ViewManagerModel viewManagerModel;
-    private LoginViewModel loginViewModel;
+    private final LoggedInViewModel loggedInViewModel;
+    private final ViewManagerModel viewManagerModel;
+    private final LoginViewModel loginViewModel;
 
     public LogoutPresenter(ViewManagerModel viewManagerModel,
                           LoggedInViewModel loggedInViewModel,
-                           LoginViewModel loginViewModel) {
+                          LoginViewModel loginViewModel) {
         this.viewManagerModel = viewManagerModel;
         this.loggedInViewModel = loggedInViewModel;
         this.loginViewModel = loginViewModel;
@@ -27,21 +27,16 @@ public class LogoutPresenter implements LogoutOutputBoundary {
 
     @Override
     public void prepareSuccessView(LogoutOutputData response) {
-        // We need to switch to the login view, which should have
-        // an empty username and password.
-
-        // We also need to set the username in the LoggedInState to
-        // the empty string.
-
-        final LoggedInState loggedInState = loggedInViewModel.getState();
-        loggedInState.setUsername("");
+        loggedInViewModel.setState(new LoggedInState());
         loggedInViewModel.notifyStateChanged();
 
-        final LoginState loginState = loginViewModel.getState();
-        loginState.setUsername(response.getUsername());
+        LoginState loginState = new LoginState();
+        if (response.getUsername() != null) {
+            loginState.setUsername(response.getUsername());
+        }
+        loginViewModel.setState(loginState);
         loginViewModel.notifyStateChanged();
 
-        // This code tells the View Manager to switch to the LoginView.
         this.viewManagerModel.setState(LoginViewModel.VIEW_NAME);
         this.viewManagerModel.notifyViewChanged();
     }

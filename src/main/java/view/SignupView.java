@@ -100,42 +100,7 @@ public class SignupView extends JPanel implements SignupViewModelListener {
         setLayout(new GridLayout(1, 2));
         setPreferredSize(new Dimension(900, 520));
 
-// LEFT: TikZ-Maker branding
-        JPanel leftPanel = new JPanel(new BorderLayout());
-        leftPanel.setBackground(new Color(19, 32, 55));
-        leftPanel.setBorder(
-                BorderFactory.createEmptyBorder(60, 45, 45, 45)
-        );
-
-        JPanel branding = new JPanel();
-        branding.setOpaque(false);
-        branding.setLayout(new BoxLayout(branding, BoxLayout.Y_AXIS));
-
-        JLabel brand = new JLabel("TikZ-Maker");
-        brand.setFont(new Font("SansSerif", Font.BOLD, 29));
-        brand.setForeground(new Color(130, 181, 255));
-
-        JLabel headline = new JLabel(
-                "<html>Create diagrams,<br>simply.</html>"
-        );
-        headline.setFont(new Font("SansSerif", Font.BOLD, 32));
-        headline.setForeground(Color.WHITE);
-
-        JLabel description = new JLabel(
-                "<html>Design visually.<br>Export beautiful TikZ code.</html>"
-        );
-        description.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        description.setForeground(new Color(185, 199, 222));
-
-        branding.add(Box.createVerticalStrut(70));
-        branding.add(brand);
-        branding.add(Box.createVerticalStrut(25));
-        branding.add(headline);
-        branding.add(Box.createVerticalStrut(20));
-        branding.add(description);
-
-        leftPanel.add(branding, BorderLayout.NORTH);
-        add(leftPanel);
+        add(AccountPageStyle.createBrandPanel());
 
         // RIGHT: Signup form
         JPanel rightPanel = new JPanel(new GridBagLayout());

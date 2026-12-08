@@ -209,11 +209,12 @@ public class DiagramFileDataAccessObject implements MakeDiagramDataAccessInterfa
     public Path toPreview() {
         Path png = null;
         try {
+            Path pdf = this.toPDF();
             png = this.latexDir.resolve(
-                    this.toPDF().getFileName().toString().replaceFirst("\\.pdf$", ".png")
+                    pdf.getFileName().toString().replaceFirst("\\.pdf$", ".png")
             );
 
-            try (PDDocument doc = Loader.loadPDF(this.toPDF().toFile())) {
+            try (PDDocument doc = Loader.loadPDF(pdf.toFile())) {
                 BufferedImage image = new PDFRenderer(doc)
                         .renderImageWithDPI(0, DPI, ImageType.ARGB);
                 ImageIO.write(image, "png", png.toFile());
