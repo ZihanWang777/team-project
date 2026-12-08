@@ -1,5 +1,10 @@
 package app;
 
+import data_access.DiagramFileDataAccessObject;
+import interface_adapter.make_diagram.MakeDiagramPresenter;
+import interface_adapter.make_diagram.MakeDiagramViewModel;
+import use_case.make_diagram.MakeDiagramInteractor;
+import use_case.make_diagram.MakeDiagramOutputBoundary;
 import data_access.LocalDiagramFileDataAccessObject;
 import use_case.save_diagram.SaveDiagramInteractor;
 import interface_adapter.save_diagram.SaveDiagramController;
@@ -76,6 +81,8 @@ public class AppBuilder {
     private LoginView loginView;
     private EditElementViewModel editElementViewModel;
     private EditElementController editElementController;
+    private MakeDiagramViewModel makeDiagramViewModel;
+    private MakeDiagramInteractor makeDiagramInteractor;
     private SaveDiagramView saveDiagramView;
     private LaTeXInputBoundary latexInteractor;
     private LaTeXController latexController;
@@ -127,6 +134,23 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addMakeDiagramUseCase() {
+        makeDiagramViewModel = new MakeDiagramViewModel();
+
+        MakeDiagramOutputBoundary presenter =
+                new MakeDiagramPresenter(makeDiagramViewModel);
+
+        DiagramFileDataAccessObject diagramDAO =
+                new DiagramFileDataAccessObject();
+
+        makeDiagramInteractor = new MakeDiagramInteractor(
+                diagramDAO,
+                presenter,
+                userDataAccessObject
+        );
+
+        return this;
+    }
 
     public AppBuilder addEditElementUseCase() {
         editElementViewModel = new EditElementViewModel();
@@ -151,9 +175,9 @@ public class AppBuilder {
 
         final EditElementInputBoundary editElementInteractor =
                 new EditElementInteractor(
-                        shapeDataAccessObject,
+                        userDataAccessObject,
                         editElementOutputBoundary,
-                        makeDiagramPlaceholder
+                        makeDiagramInteractor
                 );
 
         editElementController =

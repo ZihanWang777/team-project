@@ -8,6 +8,7 @@ import use_case.edit_element.EditElementDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
+import use_case.make_diagram.MakeDiagramUserDataAccessInterface;
 
 import java.io.*;
 import java.util.*;
@@ -16,9 +17,11 @@ import java.util.*;
  * DAO for user data implemented using a File to persist the data.
  */
 public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
-                                                 LoginUserDataAccessInterface,
-                                                 ChangePasswordUserDataAccessInterface,
-                                                 LogoutUserDataAccessInterface, EditElementDataAccessInterface {
+        LoginUserDataAccessInterface,
+        ChangePasswordUserDataAccessInterface,
+        LogoutUserDataAccessInterface,
+        MakeDiagramUserDataAccessInterface,
+        EditElementDataAccessInterface {
 
     private static final String HEADER = "username,password";
 
