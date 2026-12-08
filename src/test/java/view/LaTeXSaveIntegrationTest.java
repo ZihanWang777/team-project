@@ -1,7 +1,10 @@
 
 package view;
 
+import data_access.InMemoryUserDataAccessObject;
 import data_access.LocalDiagramFileDataAccessObject;
+import entity.TargetEntity;
+import entity.User;
 import interface_adapter.LaTeXTranslation.LaTeXPresenter;
 import interface_adapter.LaTeXTranslation.LaTeXViewModel;
 import interface_adapter.save_diagram.SaveDiagramController;
@@ -9,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.LaTeXTranslation.LaTeXInteractor;
 import use_case.LaTeXTranslation.LineInputData;
+import use_case.make_diagram.MakeDiagramInputBoundary;
 import use_case.save_diagram.SaveDiagramInteractor;
 
 import java.lang.reflect.Field;
@@ -88,8 +92,22 @@ class LaTeXSaveIntegrationTest {
         LaTeXPresenter presenter =
                 new LaTeXPresenter(viewModel);
 
+        // a signed-in user to keep the shape, and no preview (not needed here)
+        InMemoryUserDataAccessObject users = new InMemoryUserDataAccessObject();
+        users.save(new User("tester", "password"));
+        users.setCurrentUsername("tester");
+        MakeDiagramInputBoundary noPreview = new MakeDiagramInputBoundary() {
+            @Override
+            public void execute(TargetEntity entity) {
+            }
+
+            @Override
+            public void execute(List<TargetEntity> entities) {
+            }
+        };
+
         LaTeXInteractor latexInteractor =
-                new LaTeXInteractor(presenter);
+                new LaTeXInteractor(presenter, users, noPreview);
 
         // 3. Connect the real Save Diagram use case
         SaveDiagramInteractor saveInteractor =
@@ -126,6 +144,7 @@ class LaTeXSaveIntegrationTest {
         assertTrue(generatedCode.contains("\\draw"));
         assertTrue(generatedCode.contains("(0.0,0.0)"));
         assertTrue(generatedCode.contains("(3.0,2.0)"));
+        assertEquals(1, users.get("tester").getEntities().size());
 
         // 8. Verify SaveDiagramView received the update
         // through the Observer Pattern

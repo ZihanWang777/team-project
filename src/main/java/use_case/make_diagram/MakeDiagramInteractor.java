@@ -52,7 +52,46 @@ public class MakeDiagramInteractor implements MakeDiagramInputBoundary {
         for (TargetEntity entity : entities) {
             tikzCode.add(convert(entity).getLatexCode());
         }
+        diagramPresenter.prepareDiagramContents(new ArrayList<>(entities), wholePicture(tikzCode));
+
+        if (entities.isEmpty()) {
+            diagramPresenter.prepareDiagramRefresh(null);
+            return;
+        }
         latexFile.regenerate(tikzCode);
-        diagramPresenter.prepareDiagramRefresh(latexFile.toPreview());
+        try {
+            diagramPresenter.prepareDiagramRefresh(latexFile.toPreview());
+        }
+        catch (RuntimeException e) {
+            diagramPresenter.preparePreviewFailView(previewError(e));
+        }
+    }
+
+    /** Every shape's line inside one tikzpicture, ready to paste into a LaTeX document. */
+    private static String wholePicture(List<String> tikzCode) {
+        if (tikzCode.isEmpty()) {
+            return "";
+        }
+        StringBuilder result = new StringBuilder("\\begin{tikzpicture}\n");
+        for (String line : tikzCode) {
+            result.append("    ").append(line.trim()).append("\n");
+        }
+        return result.append("\\end{tikzpicture}").toString();
+    }
+
+    /** A short reason the preview failed, without LaTeX's whole log. */
+    private static String previewError(RuntimeException e) {
+        Throwable cause = e.getCause() != null ? e.getCause() : e;
+        String message = String.valueOf(cause.getMessage());
+        if (message.contains("Cannot run program")) {
+            return "No preview: LaTeX (pdflatex) isn't installed on this computer. The code below still works.";
+        }
+        // LaTeX marks its error lines with "!", e.g. "! Package pgfkeys Error: ..."
+        for (String line : message.split("\\R")) {
+            if (line.startsWith("!")) {
+                return "No preview: LaTeX couldn't draw this diagram. " + line.substring(1).trim();
+            }
+        }
+        return "No preview: LaTeX couldn't draw this diagram.";
     }
 }

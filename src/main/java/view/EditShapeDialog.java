@@ -18,7 +18,7 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
     private final int index;
 
     private final JTextField nameField = new JTextField(15);
-    private final JComboBox<String> solidBox = new JComboBox<>(new String[]{"true", "false"});
+    private final JComboBox<String> solidBox = new JComboBox<>(new String[]{"solid", "dashed"});
     private final JTextField colourField = new JTextField(15);
     private final JTextField fillField = new JTextField(15);
 
@@ -45,7 +45,7 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
         form.add(new JLabel("Name:"));
         form.add(nameField);
 
-        form.add(new JLabel("Solid (true/false):"));
+        form.add(new JLabel("Line style:"));
         form.add(solidBox);
 
         form.add(new JLabel("Colour (#rrggbb):"));

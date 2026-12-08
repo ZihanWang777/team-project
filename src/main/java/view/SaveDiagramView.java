@@ -118,13 +118,13 @@ public class SaveDiagramView extends JPanel {
 
     private void copyDiagram() {
         String currentCode = getCurrentDiagramCode();
-        if (latexCode == null || latexCode.isBlank()) {
+        if (currentCode == null || currentCode.isBlank()) {
             JOptionPane.showMessageDialog(this, "No diagram to copy!");
             return;
         }
 
         try {
-            StringSelection selection = new StringSelection(latexCode);
+            StringSelection selection = new StringSelection(currentCode);
 
             Toolkit.getDefaultToolkit()
                     .getSystemClipboard()

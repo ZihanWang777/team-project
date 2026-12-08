@@ -9,6 +9,7 @@ import use_case.login.LoginUserDataAccessInterface;
 import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.make_diagram.MakeDiagramUserDataAccessInterface;
+import use_case.LaTeXTranslation.LaTeXUserDataAccessInterface;
 
 import java.io.*;
 import java.util.*;
@@ -21,7 +22,8 @@ public class FileUserDataAccessObject implements SignupUserDataAccessInterface,
         ChangePasswordUserDataAccessInterface,
         LogoutUserDataAccessInterface,
         MakeDiagramUserDataAccessInterface,
-        EditElementDataAccessInterface {
+        EditElementDataAccessInterface,
+        LaTeXUserDataAccessInterface {
 
     private static final String HEADER = "username,password";
 

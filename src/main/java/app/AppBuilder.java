@@ -78,7 +78,7 @@ public class AppBuilder {
     private EditElementViewModel editElementViewModel;
     private EditElementController editElementController;
     private MakeDiagramViewModel makeDiagramViewModel;
-    private MakeDiagramInteractor makeDiagramInteractor;
+    private MakeDiagramInputBoundary makeDiagramInteractor;
     private SaveDiagramView saveDiagramView;
     private LaTeXInputBoundary latexInteractor;
     private LaTeXController latexController;
@@ -155,11 +155,13 @@ public class AppBuilder {
         DiagramFileDataAccessObject diagramDAO =
                 new DiagramFileDataAccessObject();
 
-        makeDiagramInteractor = new MakeDiagramInteractor(
+        // runs on its own thread so compiling the preview never freezes the window
+        makeDiagramInteractor = new BackgroundMakeDiagram(new MakeDiagramInteractor(
                 diagramDAO,
                 presenter,
                 userDataAccessObject
-        );
+        ));
+        basePanel.setDiagramViewModel(makeDiagramViewModel);
 
         return this;
     }
@@ -194,6 +196,7 @@ public class AppBuilder {
 
         editElementController =
                 new EditElementController(editElementInteractor);
+        basePanel.setEditElementController(editElementController, editElementViewModel);
 
         return this;
     }
@@ -226,7 +229,8 @@ public class AppBuilder {
         LaTeXOutputBoundary presenter =
                 new LaTeXPresenter(latexViewModel);
 
-        latexInteractor = new LaTeXInteractor(presenter);
+        // needs addMakeDiagramUseCase() to have run first (see Main)
+        latexInteractor = new LaTeXInteractor(presenter, userDataAccessObject, makeDiagramInteractor);
         latexController = new LaTeXController(latexInteractor);
         basePanel.setLaTeXController(latexController);
         basePanel.setLaTeXViewModel(latexViewModel);
@@ -248,6 +252,8 @@ public class AppBuilder {
                 new SaveDiagramView(controller);
 
         saveView.connectToLaTeXViewModel(latexViewModel);
+        // Save and Copy use the code of the whole diagram, not just the newest shape
+        saveView.setDiagramCodeSupplier(() -> makeDiagramViewModel.getState().getTikzCode());
 
         basePanel.setSaveControls(saveView);
 
