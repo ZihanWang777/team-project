@@ -30,6 +30,8 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     private final JTextField passwordInputField = new JTextField(15);
     private final JButton changePassword;
 
+    private Runnable openSaveDiagramAction;
+
     public LoggedInView(LoggedInViewModel loggedInViewModel) {
         this.loggedInViewModel = loggedInViewModel;
         this.loggedInViewModel.addListener(this);
@@ -49,6 +51,15 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
 
         changePassword = new JButton("Change Password");
         buttons.add(changePassword);
+
+        JButton openSaveButton = new JButton("Open Save Diagram");
+        buttons.add(openSaveButton);
+
+        openSaveButton.addActionListener(e -> {
+            if (openSaveDiagramAction != null) {
+                openSaveDiagramAction.run();
+            }
+        });
 
         logOut.addActionListener(this);
 
@@ -108,6 +119,10 @@ public class LoggedInView extends JPanel implements ActionListener, LoggedInView
     public void actionPerformed(ActionEvent evt) {
         // TODO: execute the logout use case through the Controller
         System.out.println("Click " + evt.getActionCommand());
+    }
+
+    public void setOpenSaveDiagramAction(Runnable action) {
+        this.openSaveDiagramAction = action;
     }
 
     public void setChangePasswordController(ChangePasswordController changePasswordController) {
