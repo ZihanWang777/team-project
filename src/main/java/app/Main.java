@@ -13,7 +13,7 @@ public class Main {
                 .addLoginUseCase()
                 .addChangePasswordUseCase()
                 .addSaveDiagramUseCase()
-
+                .addEditElementUseCase()
                 .build();
 
         application.pack();
