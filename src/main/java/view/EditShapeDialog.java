@@ -19,8 +19,8 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
 
     private final JTextField nameField = new JTextField(15);
     private final JComboBox<String> solidBox = new JComboBox<>(new String[]{"solid", "dashed"});
-    private final JTextField colourField = new JTextField(15);
-    private final JTextField fillField = new JTextField(15);
+    private final ColourChooser lineColour;
+    private final ColourChooser fillColour;
 
     private final JTextField detail1 = new JTextField(15);
     private final JTextField detail2 = new JTextField(15);
@@ -36,6 +36,13 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
         this.shape = shape;
         this.index = index;
 
+        // start the colour choosers at the shape's current colours
+        Style style = shape.getStyle();
+        this.lineColour = new ColourChooser("Line colour", toColor(style.getLineColor()));
+        boolean noFill = style.getFillColor() == null;
+        this.fillColour = new ColourChooser("Fill colour",
+                noFill ? ColourChooser.DEFAULT_FILL : toColor(style.getFillColor()), true, noFill);
+
         JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
         form.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -48,8 +55,8 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
         form.add(new JLabel("Line style:"));
         form.add(solidBox);
 
-        form.add(new JLabel("Colour (#rrggbb):"));
-        form.add(colourField);
+        form.add(new JLabel("Line colour:"));
+        form.add(lineColour);
 
         fillCommonFields();
         addTypeSpecificRows(form);
@@ -86,8 +93,6 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
         Style style = shape.getStyle();
         nameField.setText(style.getName());
         solidBox.setSelectedItem(String.valueOf(style.getSolid()));
-        colourField.setText(hex(style.getLineColor()));
-        fillField.setText(style.getFillColor() == null ? "" : hex(style.getFillColor()));
     }
 
     private void addTypeSpecificRows(JPanel form) {
@@ -115,8 +120,8 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
     }
 
     private void addFillRow(JPanel form) {
-        form.add(new JLabel("Fill colour (optional):"));
-        form.add(fillField);
+        form.add(new JLabel("Fill colour:"));
+        form.add(fillColour);
     }
 
     private void addRow(JPanel form, String label, JTextField field, String value) {
@@ -128,8 +133,8 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
     private void onOk() {
         String name = nameField.getText().trim();
         String solid = (String) solidBox.getSelectedItem();
-        String colour = colourField.getText().trim();
-        String fill = fillField.getText().trim().isEmpty() ? null : fillField.getText().trim();
+        String colour = lineColour.getHex();
+        String fill = fillColour.getHex();
 
         try {
             LaTeXInputData data;
@@ -178,8 +183,8 @@ public class EditShapeDialog extends JDialog implements EditElementViewModelList
         }
     }
 
-    private String hex(RGBColor c) {
-        return String.format("#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
+    private static Color toColor(RGBColor c) {
+        return new Color(c.getRed(), c.getGreen(), c.getBlue());
     }
 
     private String pointText(CoordinatePair p) {

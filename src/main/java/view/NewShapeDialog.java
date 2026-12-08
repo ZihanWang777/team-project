@@ -58,12 +58,8 @@ public class NewShapeDialog extends JDialog {
     private final PointTable controls = new PointTable(new double[0][], 0, 2, "control point");
 
     // Style
-    private Color lineColor = Color.BLACK;
-    private Color fillColor = new Color(0x99, 0xCC, 0xFF);
-    private final JLabel lineSwatch = swatch(lineColor);
-    private final JLabel fillSwatch = swatch(fillColor);
-    private final JButton fillChoose = new JButton("Choose…");
-    private final JCheckBox noFill = new JCheckBox("No fill", true);
+    private final ColourChooser lineColour = new ColourChooser("Line colour", Color.BLACK);
+    private final ColourChooser fillColour = new ColourChooser("Fill colour", ColourChooser.DEFAULT_FILL, true, true);
     private final JCheckBox dashed = new JCheckBox("Dashed line");
 
     private NewShapeDialog(Frame owner, LaTeXController controller, LaTeXViewModel viewModel) {
@@ -87,15 +83,11 @@ public class NewShapeDialog extends JDialog {
         shapeBox.addActionListener(e -> showCard());
 
         // bottom: style, then the buttons
-        JButton lineChoose = new JButton("Choose…");
-        lineChoose.addActionListener(e -> chooseLineColor());
-        fillChoose.addActionListener(e -> chooseFillColor());
-        noFill.addActionListener(e -> refreshFillSwatch());
 
         JPanel style = new JPanel(new GridBagLayout());
         style.setBorder(new TitledBorder("Style"));
-        addRow(style, 0, "Line colour:", row(lineSwatch, lineChoose), dashed);
-        addRow(style, 1, "Fill colour:", row(fillSwatch, fillChoose), noFill);
+        addRow(style, 0, "Line colour:", lineColour, dashed);
+        addRow(style, 1, "Fill colour:", fillColour, null);
 
         JButton create = new JButton("Create");
         JButton cancel = new JButton("Cancel");
@@ -171,16 +163,7 @@ public class NewShapeDialog extends JDialog {
         cards.show(inputCards, shape);
         // functions and lines have no inside to fill
         boolean canFill = STRAIGHT.equals(shape) || CURVE.equals(shape);
-        fillChoose.setEnabled(canFill);
-        noFill.setEnabled(canFill);
-        refreshFillSwatch();
-    }
-
-    /** The swatch shows the fill colour only when the shape will actually be filled. */
-    private void refreshFillSwatch() {
-        boolean filled = noFill.isEnabled() && !noFill.isSelected();
-        fillSwatch.setBackground(filled ? fillColor : UIManager.getColor("Panel.background"));
-        fillSwatch.setToolTipText(filled ? hex(fillColor) : "No fill");
+        fillColour.setEnabled(canFill);
     }
 
     // ---------------------------------------------------------------- create
@@ -221,9 +204,9 @@ public class NewShapeDialog extends JDialog {
             }
 
             boolean canFill = "Straight".equals(type) || "Curve".equals(type);
-            String fill = canFill && !noFill.isSelected() ? hex(fillColor) : null;
+            String fill = canFill ? fillColour.getHex() : null;
 
-            controller.createShape(type, points, numbers, equation, fill, hex(lineColor),
+            controller.createShape(type, points, numbers, equation, fill, lineColour.getHex(),
                     dashed.isSelected(), nameField.getText().trim());
         }
         catch (IllegalArgumentException e) {
@@ -243,69 +226,6 @@ public class NewShapeDialog extends JDialog {
 
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message, "Can't create this shape", JOptionPane.WARNING_MESSAGE);
-    }
-
-    // ---------------------------------------------------------------- colours
-
-    private void chooseLineColor() {
-        Color chosen = pickColor("Line colour", lineColor);
-        if (chosen != null) {
-            lineColor = chosen;
-            lineSwatch.setBackground(chosen);
-        }
-    }
-
-    private void chooseFillColor() {
-        Color chosen = pickColor("Fill colour", fillColor);
-        if (chosen != null) {
-            fillColor = chosen;
-            noFill.setSelected(false);
-            refreshFillSwatch();
-        }
-    }
-
-    /** Opens a colour chooser starting at {@code start}; returns the picked colour, or null on Cancel. */
-    private Color pickColor(String title, Color start) {
-        JColorChooser chooser = new JColorChooser(start);
-        hideRecentColors(chooser);
-        Color[] picked = {null};
-        JDialog dialog = JColorChooser.createDialog(this, title, true, chooser,
-                e -> picked[0] = chooser.getColor(), null);
-        dialog.setVisible(true);
-        dialog.dispose();
-        return picked[0];
-    }
-
-    /** Every pick opens a fresh chooser, so its "Recent" box would always be empty: hide it. */
-    private static void hideRecentColors(Container c) {
-        for (Component k : c.getComponents()) {
-            if (isRecentBox(k)) {
-                k.getParent().setVisible(false);
-            }
-            else if (k instanceof JLabel && isRecentBox(((JLabel) k).getLabelFor())) {
-                k.setVisible(false);
-            }
-            else if (k instanceof Container) {
-                hideRecentColors((Container) k);
-            }
-        }
-    }
-
-    private static boolean isRecentBox(Component k) {
-        return k != null && "RecentSwatchPanel".equals(k.getClass().getSimpleName());
-    }
-
-    private static String hex(Color c) {
-        return String.format("#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
-    }
-
-    private static JLabel swatch(Color c) {
-        JLabel s = new JLabel();
-        s.setOpaque(true);
-        s.setBackground(c);
-        s.setPreferredSize(new Dimension(28, 18));
-        s.setBorder(BorderFactory.createLineBorder(Color.GRAY));
-        return s;
     }
 
     // ---------------------------------------------------------------- number boxes
